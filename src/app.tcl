@@ -192,6 +192,13 @@ for { set i 0 } { $i < $noOfClusters } { incr i } {
   }
 }
 
+# Store the x and y co-ordinates in different files
+# arrX(0 to val(nn)) has x co-ordinates
+# arrY(0 to val(nn)) has y co-ordinates
+# Naming convention: Nodes_<number of nodes>_X.txt
+# Naming convention: Nodes_<number of nodes>_Y.txt
+
+
 # Define a 'finish' procedure 
 proc finish {} { 
  global ns tracefile namfile 
