@@ -24,12 +24,13 @@ set val(rp)             AODV                       ;# routing protocol
 set val(x)  300   ;# in metres
 set val(y)  300   ;# in metres
 set val(stop)		10
+set noOfChannels 2
 #Adhoc OnDemand Distance Vector
 
-# Create a simulator object 
-set ns [new Simulator] 
+# Create a simulator object
+set ns [new Simulator]
 
-#creation of Trace and namfile 
+#creation of Trace and namfile
 set tracefile [open aout.tr w]
 $ns trace-all $tracefile
 
@@ -63,10 +64,10 @@ $ns node-config -adhocRouting $val(rp) \
   -movementTrace ON \
   -channel $channel1
 
-# Define different colors 
-# for data flows (for NAM) 
-#$ns color 1 Blue 
-#$ns color 2 Red 
+# Define different colors
+# for data flows (for NAM)
+#$ns color 1 Blue
+#$ns color 2 Red
 
 # Create BS
 set node_(0) [$ns node]
@@ -79,35 +80,78 @@ $ns initial_node_pos $node_(0) 10
 $node_(0) color red
 $ns at 0.0 "$node_(0) color red"
 
-# Create nodes 
+# Create nodes
 set minDist 10
 for { set i 1 } { $i <= $val(nn) } { incr i } {
   set node_($i) [$ns node]
 }
 
 
-# Give node position (for NAM) 
+# Give node position (for NAM)
 set i 1
-while { $i <= $val(nn) } {
- set X [ expr rand() * { $val(x) - 1 } ]
- set Y [ expr rand() * { $val(y) - 1 } ]
- set minDistMaintained 1
- for { set j 0 } { $j < $i } { incr j } {
-  if { [ expr ( $X - $arrX($j) ) * ( $X - $arrX($j) ) + ( $Y - $arrY($j) ) * ( $Y - $arrY($j) ) ] < [ expr $minDist * $minDist ] } {
-   set minDistMaintained 0
-   break
-  }
- }
- if { $minDistMaintained == 1 } {
-  set arrX($i) $X
-  set arrY($i) $Y
-  $node_($i) set X_ $X
-  $node_($i) set Y_ $Y
-  #$node_($i) random-motion 0
-  $ns initial_node_pos $node_($i) 10
-  incr i
- }
+
+
+
+set fx [open "Nodes_X_2_$val(nn).txt" "r"]
+
+for {set i 1} {$i <= $val(nn)} {incr i} {
+  fconfigure $fx -buffering line
+  gets $fx data
+
+  # Putting the data into an array
+  set arrX($i) $data
 }
+
+set fx [open "Nodes_Y_2_$val(nn).txt" "r"]
+
+for {set i 1} {$i <= $val(nn)} {incr i} {
+  fconfigure $fx -buffering line
+  gets $fx data
+
+  # Putting the data into an array
+  set arrY($i) $data
+}
+for {set i 1} {$i <= $val(nn)} {incr i} {
+  $node_($i) set X_ $arrX($i)
+  $node_($i) set Y_ $arrY($i)
+  $node_($i) random-motion 0
+  $ns initial_node_pos $node_($i) 10
+}
+
+# while { $i <= $val(nn) } {
+#   set X [ expr rand() * { $val(x) - 1 } ]
+#   set Y [ expr rand() * { $val(y) - 1 } ]
+#   # comment the above 2 lines and also the file writing code
+#   #  and take input for X and Y from text files:
+#   # Naming convention: Nodes_<number of nodes>_X.txt
+#   # Naming convention: Nodes_<number of nodes>_Y.txt
+
+
+
+
+
+
+
+
+
+
+#   set minDistMaintained 1
+#   for { set j 0 } { $j < $i } { incr j } {
+#     if { [ expr ( $X - $arrX($j) ) * ( $X - $arrX($j) ) + ( $Y - $arrY($j) ) * ( $Y - $arrY($j) ) ] < [ expr $minDist * $minDist ] } {
+#       set minDistMaintained 0
+#       break
+#     }
+#   }
+#   if { $minDistMaintained == 1 } {
+#     set arrX($i) $X
+#     set arrY($i) $Y
+#     $node_($i) set X_ $X
+#     $node_($i) set Y_ $Y
+#     #$node_($i) random-motion 0
+#     $ns initial_node_pos $node_($i) 10
+#     incr i
+#   }
+# }
 
 # Initialize flag (channel) for nodes
 for { set i 1 } { $i <= $val(nn) } { incr i } {
@@ -117,7 +161,6 @@ for { set i 1 } { $i <= $val(nn) } { incr i } {
 # Allocate clusters
 puts "START"
 set noOfClusters 0
-set noOfChannels 2
 set clusterRadius 20
 for { set i 1 } { $i <= $val(nn) } { incr i } {
   # Check whether current node can be cluster's central node
@@ -130,7 +173,7 @@ for { set i 1 } { $i <= $val(nn) } { incr i } {
     set allocatedChannel($j) 0
   }
   for {set j 0 } { $j < $noOfClusters } { incr j } {
-    if { [ expr ( $arrX($i) - $arrX($clusterCentralNode($j)) ) * ( $arrX($i) - $arrX($clusterCentralNode($j)) ) + ( $arrY($i) - $arrY($clusterCentralNode($j)) ) * ( $arrY($i) - $arrY($clusterCentralNode($j)) ) ] < [ expr $clusterRadius * $clusterRadius * 4 ] && $i != $clusterCentralNode($j) } { 
+    if { [ expr ( $arrX($i) - $arrX($clusterCentralNode($j)) ) * ( $arrX($i) - $arrX($clusterCentralNode($j)) ) + ( $arrY($i) - $arrY($clusterCentralNode($j)) ) * ( $arrY($i) - $arrY($clusterCentralNode($j)) ) ] < [ expr $clusterRadius * $clusterRadius * 4 ] && $i != $clusterCentralNode($j) } {
       set allocatedChannel($flag($clusterCentralNode($j))) 1
     }
   }
@@ -151,7 +194,7 @@ for { set i 1 } { $i <= $val(nn) } { incr i } {
     set clusterCentralNode($noOfClusters) $i
     set flag($i) $clusterPossible
     for {set j 1 } { $j <= $val(nn) } { incr j } {
-      if { [ expr ( $arrX($i) - $arrX($j) ) * ( $arrX($i) - $arrX($j) ) + ( $arrY($i) - $arrY($j) ) * ( $arrY($i) - $arrY($j) ) ] < [ expr $clusterRadius * $clusterRadius ] && $i != $j && $flag($j) == 0 } { 
+      if { [ expr ( $arrX($i) - $arrX($j) ) * ( $arrX($i) - $arrX($j) ) + ( $arrY($i) - $arrY($j) ) * ( $arrY($i) - $arrY($j) ) ] < [ expr $clusterRadius * $clusterRadius ] && $i != $j && $flag($j) == 0 } {
         set clusterNodes($noOfClusters,$clusterSize($noOfClusters)) $j
         set flag($j) $clusterPossible
         incr clusterSize($noOfClusters)
@@ -192,26 +235,44 @@ for { set i 0 } { $i < $noOfClusters } { incr i } {
   }
 }
 
-# Define a 'finish' procedure 
-proc finish {} { 
- global ns tracefile namfile 
- $ns flush-trace 
- 
- # Close the NAM trace file
- close $tracefile 
- close $namfile 
- 
- # Execute NAM on the trace file 
- exec nam aout.nam & 
- exit 0
+# Store the x and y co-ordinates in different files
+# arrX(0 to val(nn)) has x co-ordinates
+# arrY(0 to val(nn)) has y co-ordinates
+# Naming convention: Nodes_<number of nodes>_X_RB.txt
+# Naming convention: Nodes_<number of nodes>_Y_RB.txt
+
+
+# for { set i 1 } { $i <= $val(nn) } { incr i } {
+#   set fx [open "Nodes_X_2_$val(nn).txt" a+]
+#   puts $fx $arrX($i)
+#   close $fx
+
+#   set fy [open "Nodes_Y_2_$val(nn).txt" a+]
+#   puts $fy $arrY($i)
+#   close $fy
+# }
+
+
+# Define a 'finish' procedure
+proc finish {} {
+  global ns tracefile namfile
+  $ns flush-trace
+
+  # Close the NAM trace file
+  close $tracefile
+  close $namfile
+
+  # Execute NAM on the trace file
+  exec nam aout.nam &
+  exit 0
 }
 
-# Call the finish procedure after 
-# 10 seconds of simulation time 
+# Call the finish procedure after
+# 10 seconds of simulation time
 $ns at $val(stop) "$ns nam-end-wireless $val(stop)"
 $ns at $val(stop) "finish"
 
-# Run the simulation 
+# Run the simulation
 $ns run
 
 
