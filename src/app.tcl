@@ -19,7 +19,7 @@ set val(ifq)            Queue/DropTail/PriQueue    ;# interface queue type
 set val(ll)             LL                         ;# link layer type
 set val(ant)            Antenna/OmniAntenna        ;# antenna model
 set val(ifqlen)         50                         ;# max packet in ifq
-set val(nn)             150                         ;# number of mobilenodes
+set val(nn)             250                         ;# number of mobilenodes
 set val(rp)             AODV                       ;# routing protocol
 set val(x)  300   ;# in metres
 set val(y)  300   ;# in metres
@@ -235,6 +235,15 @@ for { set i 0 } { $i < $noOfClusters } { incr i } {
     }
   }
 }
+
+# Find number of nodes allocated to clusters
+set servedUserCount 0
+for { set i 1 } { $i <= $val(nn) } { incr i } {
+  if { $flag($i) != 0 } {
+    incr servedUserCount
+  }
+}
+puts "Served users -> $servedUserCount out of $val(nn)"
 
 # Store the x and y co-ordinates in different files
 # arrX(0 to val(nn)) has x co-ordinates
