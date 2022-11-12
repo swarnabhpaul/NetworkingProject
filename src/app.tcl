@@ -19,7 +19,7 @@ set val(ifq)            Queue/DropTail/PriQueue    ;# interface queue type
 set val(ll)             LL                         ;# link layer type
 set val(ant)            Antenna/OmniAntenna        ;# antenna model
 set val(ifqlen)         50                         ;# max packet in ifq
-set val(nn)             50                         ;# number of mobilenodes
+set val(nn)             100                         ;# number of mobilenodes
 set val(rp)             AODV                       ;# routing protocol
 set val(x)  300   ;# in metres
 set val(y)  300   ;# in metres
@@ -75,7 +75,7 @@ set arrX(0) [ expr $val(x)/2 ]
 set arrY(0) [ expr $val(y)/2 ]
 $node_(0) set X_ $arrX(0)
 $node_(0) set Y_ $arrY(0)
-#$node_($i) random-motion 0
+#$node_(0) random-motion 0
 $ns initial_node_pos $node_(0) 10
 $node_(0) color red
 $ns at 0.0 "$node_(0) color red"
@@ -87,71 +87,64 @@ for { set i 1 } { $i <= $val(nn) } { incr i } {
 }
 
 
-# Give node position (for NAM)
-set i 1
-
-
-
-set fx [open "Nodes_X_2_$val(nn).txt" "r"]
-
-for {set i 1} {$i <= $val(nn)} {incr i} {
-  fconfigure $fx -buffering line
-  gets $fx data
-
-  # Putting the data into an array
-  set arrX($i) $data
-}
-
-set fx [open "Nodes_Y_2_$val(nn).txt" "r"]
-
-for {set i 1} {$i <= $val(nn)} {incr i} {
-  fconfigure $fx -buffering line
-  gets $fx data
-
-  # Putting the data into an array
-  set arrY($i) $data
-}
-for {set i 1} {$i <= $val(nn)} {incr i} {
-  $node_($i) set X_ $arrX($i)
-  $node_($i) set Y_ $arrY($i)
-  $node_($i) random-motion 0
-  $ns initial_node_pos $node_($i) 10
-}
-
-# while { $i <= $val(nn) } {
-#   set X [ expr rand() * { $val(x) - 1 } ]
-#   set Y [ expr rand() * { $val(y) - 1 } ]
-#   # comment the above 2 lines and also the file writing code
-#   #  and take input for X and Y from text files:
-#   # Naming convention: Nodes_<number of nodes>_X.txt
-#   # Naming convention: Nodes_<number of nodes>_Y.txt
-
-
-
-
-
-
-
-
-
-
-#   set minDistMaintained 1
-#   for { set j 0 } { $j < $i } { incr j } {
-#     if { [ expr ( $X - $arrX($j) ) * ( $X - $arrX($j) ) + ( $Y - $arrY($j) ) * ( $Y - $arrY($j) ) ] < [ expr $minDist * $minDist ] } {
-#       set minDistMaintained 0
-#       break
-#     }
-#   }
-#   if { $minDistMaintained == 1 } {
-#     set arrX($i) $X
-#     set arrY($i) $Y
-#     $node_($i) set X_ $X
-#     $node_($i) set Y_ $Y
-#     #$node_($i) random-motion 0
-#     $ns initial_node_pos $node_($i) 10
-#     incr i
-#   }
+# Read co-ordinate data of nodes from file and initialize them
+# set fx [open "Nodes_X_$val(nn).txt" "r"]
+# for {set i 1} {$i <= $val(nn)} {incr i} {
+#   fconfigure $fx -buffering line
+#   gets $fx data
+#   # Putting the data into an array
+#   set arrX($i) $data
 # }
+# set fx [open "Nodes_Y_$val(nn).txt" "r"]
+# for {set i 1} {$i <= $val(nn)} {incr i} {
+#   fconfigure $fx -buffering line
+#   gets $fx data
+#   # Putting the data into an array
+#   set arrY($i) $data
+# }
+# for {set i 1} {$i <= $val(nn)} {incr i} {
+#   $node_($i) set X_ $arrX($i)
+#   $node_($i) set Y_ $arrY($i)
+#   # $node_($i) random-motion 0
+#   $ns initial_node_pos $node_($i) 10
+# }
+
+# Initialize nodes randomly
+set i 1
+while { $i <= $val(nn) } {
+  set X [ expr rand() * { $val(x) - 1 } ]
+  set Y [ expr rand() * { $val(y) - 1 } ]
+  # comment the above 2 lines and also the file writing code
+  #  and take input for X and Y from text files:
+  # Naming convention: Nodes_<number of nodes>_X.txt
+  # Naming convention: Nodes_<number of nodes>_Y.txt
+
+
+
+
+
+
+
+
+
+
+  set minDistMaintained 1
+  for { set j 0 } { $j < $i } { incr j } {
+    if { [ expr ( $X - $arrX($j) ) * ( $X - $arrX($j) ) + ( $Y - $arrY($j) ) * ( $Y - $arrY($j) ) ] < [ expr $minDist * $minDist ] } {
+      set minDistMaintained 0
+      break
+    }
+  }
+  if { $minDistMaintained == 1 } {
+    set arrX($i) $X
+    set arrY($i) $Y
+    $node_($i) set X_ $X
+    $node_($i) set Y_ $Y
+    #$node_($i) random-motion 0
+    $ns initial_node_pos $node_($i) 10
+    incr i
+  }
+}
 
 # Initialize flag (channel) for nodes
 for { set i 1 } { $i <= $val(nn) } { incr i } {
@@ -223,6 +216,10 @@ for { set i 0 } { $i < $noOfClusters } { incr i } {
     $node_($clusterCentralNode($i)) color blue
     $ns at 0.0 "$node_($clusterCentralNode($i)) color blue"
   }
+  if { $flag($clusterCentralNode($i)) == 3} {
+    $node_($clusterCentralNode($i)) color yellow
+    $ns at 0.0 "$node_($clusterCentralNode($i)) color yellow"
+  }
   for { set j 0 } { $j < $clusterSize($i) } { incr j } {
     if { $flag($clusterNodes($i,$j)) == 1 } {
       $node_($clusterNodes($i,$j)) color green
@@ -232,25 +229,29 @@ for { set i 0 } { $i < $noOfClusters } { incr i } {
       $node_($clusterNodes($i,$j)) color blue
       $ns at 0.0 "$node_($clusterNodes($i,$j)) color blue"
     }
+    if { $flag($clusterNodes($i,$j)) == 3 } {
+      $node_($clusterNodes($i,$j)) color yellow
+      $ns at 0.0 "$node_($clusterNodes($i,$j)) color yellow"
+    }
   }
 }
 
 # Store the x and y co-ordinates in different files
 # arrX(0 to val(nn)) has x co-ordinates
 # arrY(0 to val(nn)) has y co-ordinates
-# Naming convention: Nodes_<number of nodes>_X_RB.txt
-# Naming convention: Nodes_<number of nodes>_Y_RB.txt
+# Naming convention: Nodes_<number of nodes>_X.txt
+# Naming convention: Nodes_<number of nodes>_Y.txt
 
 
-# for { set i 1 } { $i <= $val(nn) } { incr i } {
-#   set fx [open "Nodes_X_2_$val(nn).txt" a+]
-#   puts $fx $arrX($i)
-#   close $fx
+for { set i 1 } { $i <= $val(nn) } { incr i } {
+  set fx [open "Nodes_X_$val(nn).txt" a+]
+  puts $fx $arrX($i)
+  close $fx
 
-#   set fy [open "Nodes_Y_2_$val(nn).txt" a+]
-#   puts $fy $arrY($i)
-#   close $fy
-# }
+  set fy [open "Nodes_Y_$val(nn).txt" a+]
+  puts $fy $arrY($i)
+  close $fy
+}
 
 
 # Define a 'finish' procedure
