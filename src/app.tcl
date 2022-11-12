@@ -87,7 +87,7 @@ for { set i 1 } { $i <= $val(nn) } { incr i } {
 }
 
 
-Read co-ordinate data of nodes from file and initialize them
+# Read co-ordinate data of nodes from file and initialize them
 set fx [open "Nodes_X_$val(nn).txt" "r"]
 for {set i 1} {$i <= $val(nn)} {incr i} {
   fconfigure $fx -buffering line
