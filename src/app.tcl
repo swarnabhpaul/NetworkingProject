@@ -24,7 +24,7 @@ set val(rp)             AODV                       ;# routing protocol
 set val(x)  300   ;# in metres
 set val(y)  300   ;# in metres
 set val(stop)		10
-set noOfChannels 2
+set noOfChannels 3
 #Adhoc OnDemand Distance Vector
 
 # Create a simulator object
