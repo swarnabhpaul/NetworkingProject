@@ -19,7 +19,7 @@ set val(ifq)            Queue/DropTail/PriQueue    ;# interface queue type
 set val(ll)             LL                         ;# link layer type
 set val(ant)            Antenna/OmniAntenna        ;# antenna model
 set val(ifqlen)         50                         ;# max packet in ifq
-set val(nn)             200                         ;# number of mobilenodes
+set val(nn)             100                         ;# number of mobilenodes
 set val(rp)             AODV                       ;# routing protocol
 set val(x)  300   ;# in metres
 set val(y)  300   ;# in metres
@@ -105,7 +105,7 @@ for {set i 1} {$i <= $val(nn)} {incr i} {
 for {set i 1} {$i <= $val(nn)} {incr i} {
   $node_($i) set X_ $arrX($i)
   $node_($i) set Y_ $arrY($i)
-  # $node_($i) random-motion 0
+  $node_($i) random-motion 0
   $ns initial_node_pos $node_($i) 10
 }
 
@@ -154,7 +154,7 @@ for { set i 1 } { $i <= $val(nn) } { incr i } {
 # Allocate clusters
 puts "START"
 set noOfClusters 0
-set clusterRadius 20
+set clusterRadius 30
 for { set i 1 } { $i <= $val(nn) } { incr i } {
   # Check whether current node can be cluster's central node
   if { $flag($i) != 0 } {
@@ -197,12 +197,22 @@ for { set i 1 } { $i <= $val(nn) } { incr i } {
   }
 }
 
-# Print the clusters
+# Print the clusters and longest distance member of each cluster
+set totalClusterNodes 0
 for { set i 0 } { $i < $noOfClusters } { incr i } {
+  set longestDistMember($i) -1
+  set longestDist($i) -1
   puts -nonewline "$clusterCentralNode($i) -> "
   for { set j 0 } { $j < $clusterSize($i) } { incr j } {
     puts -nonewline "$clusterNodes($i,$j) "
+    set allClusterNodesList($totalClusterNodes) $clusterNodes($i,$j)
+    incr totalClusterNodes
+    if { $longestDistMember($i) == -1 || [ expr ( $arrX($clusterCentralNode($i)) - $arrX($clusterNodes($i,$j)) ) * ( $arrX($clusterCentralNode($i)) - $arrX($clusterNodes($i,$j)) ) + ( $arrY($clusterCentralNode($i)) - $arrY($clusterNodes($i,$j)) ) * ( $arrY($clusterCentralNode($i)) - $arrY($clusterNodes($i,$j)) ) ] > $longestDist($i) } {
+      set longestDistMember($i) $clusterNodes($i,$j)
+      set longestDist($i) [ expr ( $arrX($clusterCentralNode($i)) - $arrX($clusterNodes($i,$j)) ) * ( $arrX($clusterCentralNode($i)) - $arrX($clusterNodes($i,$j)) ) + ( $arrY($clusterCentralNode($i)) - $arrY($clusterNodes($i,$j)) ) * ( $arrY($clusterCentralNode($i)) - $arrY($clusterNodes($i,$j)) ) ]
+    }
   }
+  puts -nonewline "($longestDistMember($i):$longestDist($i)) "
   puts ""
 }
 
@@ -251,7 +261,6 @@ puts "Served users -> $servedUserCount out of $val(nn)"
 # Naming convention: Nodes_<number of nodes>_X.txt
 # Naming convention: Nodes_<number of nodes>_Y.txt
 
-
 # for { set i 1 } { $i <= $val(nn) } { incr i } {
 #   set fx [open "Nodes_X_$val(nn).txt" a+]
 #   puts $fx $arrX($i)
@@ -262,6 +271,24 @@ puts "Served users -> $servedUserCount out of $val(nn)"
 #   close $fy
 # }
 
+# Select some nodes randomly for mobility
+set noOfMobilityNodes 10
+puts ""
+puts "Mobility nodes: "
+for { set i 0 } { $i < $noOfMobilityNodes } { incr i } {
+  set index [ expr {int(rand()*$totalClusterNodes)} ]
+  set mobNode($i) $allClusterNodesList($index)
+  puts -nonewline "$mobNode($i) "
+  set mobX($i) [ expr rand() * { $val(x) - 1 } ]
+  set mobY($i) [ expr rand() * { $val(y) - 1 } ]
+  $node_($mobNode($i)) color black
+  $ns at 2 "$node_($mobNode($i)) color black"
+  $ns at 2 "$node_($mobNode($i)) setdest $mobX($i) $mobY($i) 100 "
+  for { set j $index } { $j < [ expr $noOfMobilityNodes - 1 ] } { incr j } {
+    set allClusterNodesList($j) $allClusterNodesList([ expr $j + 1 ])
+  }
+  incr totalClusterNodes -1
+}
 
 # Define a 'finish' procedure
 proc finish {} {
