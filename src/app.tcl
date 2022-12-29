@@ -301,6 +301,8 @@ for { set i 0 } { $i < $noOfMobilityNodes } { incr i } {
     if { $minDistMaintained == 1 } {
       set mobX($i) $X
       set mobY($i) $Y
+      set arrX($mobNode($i)) $X
+      set arrY($mobNode($i)) $Y
       set coordinatesAllocated 1
     }
   }
@@ -308,7 +310,7 @@ for { set i 0 } { $i < $noOfMobilityNodes } { incr i } {
   $node_($mobNode($i)) color black
   $ns at 2 "$node_($mobNode($i)) color black"
   $ns at 2 "$node_($mobNode($i)) setdest $mobX($i) $mobY($i) 100 "
-  for { set j $index } { $j < [ expr $noOfMobilityNodes - 1 ] } { incr j } {
+  for { set j $index } { $j < [ expr $totalClusterNodes - 1 ] } { incr j } {
     set allClusterNodesList($j) $allClusterNodesList([ expr $j + 1 ])
   }
   incr totalClusterNodes -1
@@ -359,6 +361,20 @@ for { set i 0 } { $i < $noOfMobilityNodes } { incr i } {
   puts ""
 }
 puts ""
+
+#Delete empty/obsolete clusters
+set updatedNoOfClusters 0
+for { set i 0 } { $i < $noOfClusters } { incr i } {
+  if { $clusterSize($i) != 0 } {
+    for { set j 0 } { $j < $clusterSize($i) } { incr j } {
+      set clusterNodes($updatedNoOfClusters,$j) $clusterNodes($i,$j)
+    }
+    set clusterCentralNode($updatedNoOfClusters) $clusterCentralNode($i)
+    set clusterSize($updatedNoOfClusters) $clusterSize($i)
+    incr updatedNoOfClusters
+  }
+}
+set noOfClusters $updatedNoOfClusters
 
 # Print the new clusters along with the max distance node (data rate)
 puts ""
