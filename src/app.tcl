@@ -112,8 +112,8 @@ for {set i 1} {$i <= $val(nn)} {incr i} {
 # Initialize nodes randomly
 # set i 1
 # while { $i <= $val(nn) } {
-#   set X [ expr rand() * { $val(x) - 1 } ]
-#   set Y [ expr rand() * { $val(y) - 1 } ]
+#   set X [ expr rand() * [ expr $val(x) - 1 ] ]
+#   set Y [ expr rand() * [ expr $val(y) - 1 ] ]
 #   # comment the above 2 lines and also the file writing code
 #   #  and take input for X and Y from text files:
 #   # Naming convention: Nodes_<number of nodes>_X.txt
@@ -285,12 +285,10 @@ for { set i 0 } { $i < $noOfMobilityNodes } { incr i } {
   set index [ expr {int(rand()*$totalClusterNodes)} ]
   set mobNode($i) $allClusterNodesList($index)
   puts -nonewline "$mobNode($i) "
-  set mobX($i) [ expr rand() * { $val(x) - 1 } ]
-  set mobY($i) [ expr rand() * { $val(y) - 1 } ]
   set coordinatesAllocated 0
   while { $coordinatesAllocated == 0 } {
-    set X [ expr rand() * { $val(x) - 1 } ]
-    set Y [ expr rand() * { $val(y) - 1 } ]
+    set X [ expr rand() * [ expr $val(x) - 1 ] ]
+    set Y [ expr rand() * [ expr $val(y) - 1 ] ]
     set minDistMaintained 1
     for { set j 0 } { $j <= $val(nn) } { incr j } {
       if { $mobNode($i) != $j && [ expr ( $X - $arrX($j) ) * ( $X - $arrX($j) ) + ( $Y - $arrY($j) ) * ( $Y - $arrY($j) ) ] < [ expr $minDist * $minDist ] } {
