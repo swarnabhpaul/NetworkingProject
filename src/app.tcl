@@ -109,6 +109,53 @@ for {set i 1} {$i <= $val(nn)} {incr i} {
   $ns initial_node_pos $node_($i) 10
 }
 
+# Function to calculate external interference caused by the same RB to the receiver
+proc externalInterference { receiver clusterheadsForRB_arg noOfClustersforRB_arg channel arrX_arg arrY_arg } {
+  upvar 1 $clusterheadsForRB_arg clusterheadsForRB
+  upvar 1 $noOfClustersforRB_arg noOfClustersforRB
+  upvar 1 $arrX_arg arrX
+  upvar 1 $arrY_arg arrY
+  # Set constants
+  set P 1.425
+  set g 0.000438531
+  set h_0_sqr 2.51189
+  set alpha 4
+  set epsilon 1
+  # Calculate interference using formula
+  set I 0
+  for { set i 0 } { $i < $noOfClustersforRB($channel) } { incr i } {
+    set l [ expr ( $arrX($clusterheadsForRB($channel,$i)) - $arrX($receiver) ) * ( $arrX($clusterheadsForRB($channel,$i)) - $arrX($receiver) ) + ( $arrY($clusterheadsForRB($channel,$i)) - $arrY($receiver) ) * ( $arrY($clusterheadsForRB($channel,$i)) - $arrY($receiver) ) ]
+    set l [ expr sqrt($l) ]
+    set G [ expr $g * pow($l,[ expr -$alpha ]) * $h_0_sqr * $epsilon ]
+    set I [ expr $I + $P * $G ]
+  }
+  return $I
+}
+
+# Function to find data rate to receiver
+proc DATAtoreceiver { receiver currentClusterhead clusterheadsForRB_arg noOfClustersforRB_arg channel arrX_arg arrY_arg } {
+  upvar 1 $clusterheadsForRB_arg clusterheadsForRB
+  upvar 1 $noOfClustersforRB_arg noOfClustersforRB
+  upvar 1 $arrX_arg arrX
+  upvar 1 $arrY_arg arrY
+  # Set constants
+  set W 5
+  set P 1.425
+  set g 0.000438531
+  set h_0_sqr 2.51189
+  set alpha 4
+  set epsilon 1
+  set sigma_sqr 1.995262315e-14
+  # Calculation of datarate
+  set I [ externalInterference $receiver clusterheadsForRB noOfClustersforRB $channel arrX arrY ]
+  set l [ expr ( $arrX($receiver) - $arrX($currentClusterhead) ) * ( $arrX($receiver) - $arrX($currentClusterhead) ) + ( $arrY($receiver) - $arrY($currentClusterhead) ) * ( $arrY($receiver) - $arrY($currentClusterhead) ) ]
+  set l [ expr sqrt($l) ]
+  set G [ expr $g * pow($l,[ expr -$alpha ]) * $h_0_sqr * $epsilon ]
+  set gamma [ expr [ expr $P * $G ] / [ expr $sigma_sqr + $I ] ]
+  set datarate [ expr $W * [ expr log([ expr 1 + $gamma ]) / log(2) ] ]
+  return $datarate
+}
+
 # Initialize nodes randomly
 # set i 1
 # while { $i <= $val(nn) } {
@@ -197,7 +244,16 @@ for { set i 1 } { $i <= $val(nn) } { incr i } {
   }
 }
 
-# Print the clusters and longest distance member of each cluster. Also find cluster number of each cluster node
+# Find clusterheads for each RB
+for { set i 1 } { $i <= $noOfChannels } { incr i } {
+  set noOfClustersforRB($i) 0
+}
+for { set i 0 } { $i < $noOfClusters } { incr i } {
+  set clusterheadsForRB($flag($clusterCentralNode($i)),$noOfClustersforRB($flag($clusterCentralNode($i)))) $clusterCentralNode($i)
+  incr noOfClustersforRB($flag($clusterCentralNode($i)))
+}
+
+# Print the clusters and longest distance member of each cluster. Also find cluster number of each cluster node. Also find data rate for each cluster.
 for { set i 1 } { $i <= $val(nn) } { incr i } {
   set parentCluster($i) -1
   set nodeClusterIndex($i) -1
@@ -219,6 +275,9 @@ for { set i 0 } { $i < $noOfClusters } { incr i } {
     }
   }
   puts -nonewline "($longestDistMember($i) : $longestDist($i)) "
+  set dataRateOfCluster($i) [ DATAtoreceiver $longestDistMember($i) $clusterCentralNode($i) clusterheadsForRB noOfClustersforRB $flag($clusterCentralNode($i)) arrX arrY ]
+  puts -nonewline "(Data rate: $dataRateOfCluster($i) Mbps) "
+  puts -nonewline "(RB: $flag($clusterCentralNode($i)))"
   puts ""
 }
 
@@ -305,8 +364,6 @@ for { set i 0 } { $i < $noOfMobilityNodes } { incr i } {
     }
   }
   set flag($mobNode($i)) 0
-  $node_($mobNode($i)) color black
-  $ns at 2 "$node_($mobNode($i)) color black"
   $ns at 2 "$node_($mobNode($i)) setdest $mobX($i) $mobY($i) 100 "
   for { set j $index } { $j < [ expr $totalClusterNodes - 1 ] } { incr j } {
     set allClusterNodesList($j) $allClusterNodesList([ expr $j + 1 ])
@@ -316,63 +373,63 @@ for { set i 0 } { $i < $noOfMobilityNodes } { incr i } {
 puts ""
 
 # Hand-off management for mobile nodes
-puts ""
-puts "Hand-offs:"
-for { set i 0 } { $i < $noOfMobilityNodes } { incr i } {
-  puts -nonewline "$mobNode($i) : $clusterCentralNode($parentCluster($mobNode($i))) -> "
-  set allocatedClusterNo -1
-  for { set j 0 } { $j < $noOfClusters } { incr j } {
-    if { [ expr ( $mobX($i) - $arrX($clusterCentralNode($j)) ) * ( $mobX($i) - $arrX($clusterCentralNode($j)) ) + ( $mobY($i) - $arrY($clusterCentralNode($j)) ) * ( $mobY($i) - $arrY($clusterCentralNode($j)) ) ] < [ expr $clusterRadius * $clusterRadius ] } {
-      set flag($mobNode($i)) $flag($clusterCentralNode($j))
-      set allocatedClusterNo $j
-      break
-    }
-  }
-  if { $allocatedClusterNo != $parentCluster($mobNode($i)) && $nodeClusterIndex($mobNode($i)) != -1 } {
-    for { set j $nodeClusterIndex($mobNode($i)) } { $j < [ expr $clusterSize($parentCluster($mobNode($i))) - 1 ] } { incr j } {
-      set clusterNodes($parentCluster($mobNode($i)),$j) $clusterNodes($parentCluster($mobNode($i)),[ expr $j + 1 ])
-    }
-    incr clusterSize($parentCluster($mobNode($i))) -1
-    if { $allocatedClusterNo != -1 } {
-      set clusterNodes($allocatedClusterNo,$clusterSize($allocatedClusterNo)) $mobNode($i)
-      incr clusterSize($allocatedClusterNo)
-    }
-  }
-  if { $flag($mobNode($i)) == 0 } {
-    puts -nonewline "-1"
-  }
-  if { $flag($mobNode($i)) != 0 } {
-    puts -nonewline "$clusterCentralNode($allocatedClusterNo)"
-  }
-  if { $flag($mobNode($i)) == 1 } {
-    $node_($mobNode($i)) color green
-    $ns at 7.0 "$node_($mobNode($i)) color green"
-  }
-  if { $flag($mobNode($i)) == 2 } {
-    $node_($mobNode($i)) color blue
-    $ns at 7.0 "$node_($mobNode($i)) color blue"
-  }
-  if { $flag($mobNode($i)) == 3 } {
-    $node_($mobNode($i)) color yellow
-    $ns at 7.0 "$node_($mobNode($i)) color yellow"
-  }
-  puts ""
-}
-puts ""
+# puts ""
+# puts "Hand-offs:"
+# for { set i 0 } { $i < $noOfMobilityNodes } { incr i } {
+#   puts -nonewline "$mobNode($i) : $clusterCentralNode($parentCluster($mobNode($i))) -> "
+#   set allocatedClusterNo -1
+#   for { set j 0 } { $j < $noOfClusters } { incr j } {
+#     if { [ expr ( $mobX($i) - $arrX($clusterCentralNode($j)) ) * ( $mobX($i) - $arrX($clusterCentralNode($j)) ) + ( $mobY($i) - $arrY($clusterCentralNode($j)) ) * ( $mobY($i) - $arrY($clusterCentralNode($j)) ) ] < [ expr $clusterRadius * $clusterRadius ] } {
+#       set flag($mobNode($i)) $flag($clusterCentralNode($j))
+#       set allocatedClusterNo $j
+#       break
+#     }
+#   }
+#   if { $allocatedClusterNo != $parentCluster($mobNode($i)) && $nodeClusterIndex($mobNode($i)) != -1 } {
+#     for { set j $nodeClusterIndex($mobNode($i)) } { $j < [ expr $clusterSize($parentCluster($mobNode($i))) - 1 ] } { incr j } {
+#       set clusterNodes($parentCluster($mobNode($i)),$j) $clusterNodes($parentCluster($mobNode($i)),[ expr $j + 1 ])
+#     }
+#     incr clusterSize($parentCluster($mobNode($i))) -1
+#     if { $allocatedClusterNo != -1 } {
+#       set clusterNodes($allocatedClusterNo,$clusterSize($allocatedClusterNo)) $mobNode($i)
+#       incr clusterSize($allocatedClusterNo)
+#     }
+#   }
+#   if { $flag($mobNode($i)) == 0 } {
+#     puts -nonewline "-1"
+#   }
+#   if { $flag($mobNode($i)) != 0 } {
+#     puts -nonewline "$clusterCentralNode($allocatedClusterNo)"
+#   }
+#   if { $flag($mobNode($i)) == 1 } {
+#     $node_($mobNode($i)) color green
+#     $ns at 7.0 "$node_($mobNode($i)) color green"
+#   }
+#   if { $flag($mobNode($i)) == 2 } {
+#     $node_($mobNode($i)) color blue
+#     $ns at 7.0 "$node_($mobNode($i)) color blue"
+#   }
+#   if { $flag($mobNode($i)) == 3 } {
+#     $node_($mobNode($i)) color yellow
+#     $ns at 7.0 "$node_($mobNode($i)) color yellow"
+#   }
+#   puts ""
+# }
+# puts ""
 
 #Delete empty/obsolete clusters
-set updatedNoOfClusters 0
-for { set i 0 } { $i < $noOfClusters } { incr i } {
-  if { $clusterSize($i) != 0 } {
-    for { set j 0 } { $j < $clusterSize($i) } { incr j } {
-      set clusterNodes($updatedNoOfClusters,$j) $clusterNodes($i,$j)
-    }
-    set clusterCentralNode($updatedNoOfClusters) $clusterCentralNode($i)
-    set clusterSize($updatedNoOfClusters) $clusterSize($i)
-    incr updatedNoOfClusters
-  }
-}
-set noOfClusters $updatedNoOfClusters
+# set updatedNoOfClusters 0
+# for { set i 0 } { $i < $noOfClusters } { incr i } {
+#   if { $clusterSize($i) != 0 } {
+#     for { set j 0 } { $j < $clusterSize($i) } { incr j } {
+#       set clusterNodes($updatedNoOfClusters,$j) $clusterNodes($i,$j)
+#     }
+#     set clusterCentralNode($updatedNoOfClusters) $clusterCentralNode($i)
+#     set clusterSize($updatedNoOfClusters) $clusterSize($i)
+#     incr updatedNoOfClusters
+#   }
+# }
+# set noOfClusters $updatedNoOfClusters
 
 # Print the new clusters along with the max distance node (data rate)
 puts ""
@@ -389,6 +446,9 @@ for { set i 0 } { $i < $noOfClusters } { incr i } {
     }
   }
   puts -nonewline "($longestDistMember($i) : $longestDist($i)) "
+  set dataRateOfCluster($i) [ DATAtoreceiver $longestDistMember($i) $clusterCentralNode($i) clusterheadsForRB noOfClustersforRB $flag($clusterCentralNode($i)) arrX arrY ]
+  puts -nonewline "(Data rate: $dataRateOfCluster($i) Mbps) "
+  puts -nonewline "(RB: $flag($clusterCentralNode($i)))"
   puts ""
 }
 
