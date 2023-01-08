@@ -117,18 +117,17 @@ proc externalInterference { receiver clusterheadsForRB_arg noOfClustersforRB_arg
   upvar 1 $arrY_arg arrY
   # Set constants
   set P 1.425
-  set g 0.000438531
-  set h_0_sqr 2.51189
+  set g_mul_h_0_sqr_mul_epsilon 0.0011015393
   set alpha 4
-  set epsilon 1
   # Calculate interference using formula
   set I 0
   for { set i 0 } { $i < $noOfClustersforRB($channel) } { incr i } {
     set l [ expr ( $arrX($clusterheadsForRB($channel,$i)) - $arrX($receiver) ) * ( $arrX($clusterheadsForRB($channel,$i)) - $arrX($receiver) ) + ( $arrY($clusterheadsForRB($channel,$i)) - $arrY($receiver) ) * ( $arrY($clusterheadsForRB($channel,$i)) - $arrY($receiver) ) ]
     set l [ expr sqrt($l) ]
-    set G [ expr $g * pow($l,[ expr -$alpha ]) * $h_0_sqr * $epsilon ]
+    set G [ expr $g_mul_h_0_sqr_mul_epsilon * pow($l,[ expr -$alpha ]) ]
     set I [ expr $I + $P * $G ]
   }
+  puts -nonewline "$I "
   return $I
 }
 
@@ -141,16 +140,14 @@ proc DATAtoreceiver { receiver currentClusterhead clusterheadsForRB_arg noOfClus
   # Set constants
   set W 5
   set P 1.425
-  set g 0.000438531
-  set h_0_sqr 2.51189
+  set g_mul_h_0_sqr_mul_epsilon 0.0011015393
   set alpha 4
-  set epsilon 1
   set sigma_sqr 1.995262315e-14
   # Calculation of datarate
   set I [ externalInterference $receiver clusterheadsForRB noOfClustersforRB $channel arrX arrY ]
   set l [ expr ( $arrX($receiver) - $arrX($currentClusterhead) ) * ( $arrX($receiver) - $arrX($currentClusterhead) ) + ( $arrY($receiver) - $arrY($currentClusterhead) ) * ( $arrY($receiver) - $arrY($currentClusterhead) ) ]
   set l [ expr sqrt($l) ]
-  set G [ expr $g * pow($l,[ expr -$alpha ]) * $h_0_sqr * $epsilon ]
+  set G [ expr $g_mul_h_0_sqr_mul_epsilon * pow($l,[ expr -$alpha ]) ]
   set gamma [ expr [ expr $P * $G ] / [ expr $sigma_sqr + $I ] ]
   set datarate [ expr $W * [ expr log([ expr 1 + $gamma ]) / log(2) ] ]
   return $datarate
