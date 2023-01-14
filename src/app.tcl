@@ -110,7 +110,7 @@ for {set i 1} {$i <= $val(nn)} {incr i} {
 }
 
 # Function to calculate external interference caused by the same RB to the receiver
-proc externalInterference { receiver clusterheadsForRB_arg noOfClustersforRB_arg channel arrX_arg arrY_arg } {
+proc externalInterference { receiver currentClusterhead clusterheadsForRB_arg noOfClustersforRB_arg channel arrX_arg arrY_arg } {
   upvar 1 $clusterheadsForRB_arg clusterheadsForRB
   upvar 1 $noOfClustersforRB_arg noOfClustersforRB
   upvar 1 $arrX_arg arrX
@@ -120,14 +120,15 @@ proc externalInterference { receiver clusterheadsForRB_arg noOfClustersforRB_arg
   set g_mul_h_0_sqr_mul_epsilon 0.0011015393
   set alpha 4
   # Calculate interference using formula
-  set I 0
+  set summation_l 0
   for { set i 0 } { $i < $noOfClustersforRB($channel) } { incr i } {
-    set l [ expr ( $arrX($clusterheadsForRB($channel,$i)) - $arrX($receiver) ) * ( $arrX($clusterheadsForRB($channel,$i)) - $arrX($receiver) ) + ( $arrY($clusterheadsForRB($channel,$i)) - $arrY($receiver) ) * ( $arrY($clusterheadsForRB($channel,$i)) - $arrY($receiver) ) ]
-    set l [ expr sqrt($l) ]
-    set G [ expr $g_mul_h_0_sqr_mul_epsilon * pow($l,[ expr -$alpha ]) ]
-    set I [ expr $I + $P * $G ]
+    if { $clusterheadsForRB($channel,$i) != $currentClusterhead } {
+      set l [ expr ( $arrX($clusterheadsForRB($channel,$i)) - $arrX($receiver) ) * ( $arrX($clusterheadsForRB($channel,$i)) - $arrX($receiver) ) + ( $arrY($clusterheadsForRB($channel,$i)) - $arrY($receiver) ) * ( $arrY($clusterheadsForRB($channel,$i)) - $arrY($receiver) ) ]
+      set l [ expr sqrt($l) ]
+      set summation_l [ expr $summation_l + pow($l,[ expr -$alpha ]) ]
+    }
   }
-  puts -nonewline "$I "
+  set I [ expr $P * $g_mul_h_0_sqr_mul_epsilon * $summation_l ]
   return $I
 }
 
@@ -144,7 +145,7 @@ proc DATAtoreceiver { receiver currentClusterhead clusterheadsForRB_arg noOfClus
   set alpha 4
   set sigma_sqr 1.995262315e-14
   # Calculation of datarate
-  set I [ externalInterference $receiver clusterheadsForRB noOfClustersforRB $channel arrX arrY ]
+  set I [ externalInterference $receiver $currentClusterhead clusterheadsForRB noOfClustersforRB $channel arrX arrY ]
   set l [ expr ( $arrX($receiver) - $arrX($currentClusterhead) ) * ( $arrX($receiver) - $arrX($currentClusterhead) ) + ( $arrY($receiver) - $arrY($currentClusterhead) ) * ( $arrY($receiver) - $arrY($currentClusterhead) ) ]
   set l [ expr sqrt($l) ]
   set G [ expr $g_mul_h_0_sqr_mul_epsilon * pow($l,[ expr -$alpha ]) ]
