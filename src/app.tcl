@@ -25,6 +25,7 @@ set val(x)  300   ;# in metres
 set val(y)  300   ;# in metres
 set val(stop)		10
 set noOfChannels 3
+set thresholdDataRate 8.0                          ;# value is in Mbps
 #Adhoc OnDemand Distance Vector
 
 # Create a simulator object
@@ -152,6 +153,33 @@ proc DATAtoreceiver { receiver currentClusterhead clusterheadsForRB_arg noOfClus
   set gamma [ expr [ expr $P * $G ] / [ expr $sigma_sqr + $I ] ]
   set datarate [ expr $W * [ expr log([ expr 1 + $gamma ]) / log(2) ] ]
   return $datarate
+}
+
+# Function to perform bubble sort of arr with reference to values in arrVal in ascending order
+proc sort { arr_arg arrVal_arg N } {
+  upvar #0 $arr_arg arr
+  upvar #0 $arrVal_arg arrVal
+  set swap -1.0
+  for { set i 0 } { $i < [ expr $N - 1 ]} { incr i } {
+    for { set j [ expr $i + 1 ] } { $j < $N } { incr j } {
+      if { $arrVal($i) > $arrVal($j) } {
+        set swap $arr($i)
+        set arr($i) $arr($j)
+        set arr($j) $swap
+        set swap $arrVal($i)
+        set arrVal($i) $arrVal($j)
+        set arrVal($j) $swap
+      }
+    }
+  }
+}
+
+# Function to print an array
+proc printArray { arr_arg N } {
+  upvar 1 $arr_arg arr
+  for { set i 0 } { $i < $N } { incr i } {
+    puts -nonewline "$arr($i) "
+  }
 }
 
 # Initialize nodes randomly
@@ -449,6 +477,35 @@ for { set i 0 } { $i < $noOfClusters } { incr i } {
   puts -nonewline "(RB: $flag($clusterCentralNode($i)))"
   puts ""
 }
+
+# Find receivers with data rate < threshold data rate. Check only the mobilenodes
+puts ""
+set noOfHandOffNodes 0
+for { set i 0 } { $i < $noOfMobilityNodes } { incr i } {
+  if { $parentCluster($mobNode($i)) != -1 } {
+    set dataRate [ DATAtoreceiver $mobNode($i) $clusterCentralNode($parentCluster($mobNode($i))) clusterheadsForRB noOfClustersforRB $flag($clusterCentralNode($parentCluster($mobNode($i)))) arrX arrY ]
+    puts "Data Rate for $mobNode($i) is $dataRate"
+    if { $dataRate < $thresholdDataRate } {
+      set handOffNodes($noOfHandOffNodes) $mobNode($i)
+      set handOffNodesDR($noOfHandOffNodes) $dataRate
+      incr noOfHandOffNodes
+    }
+  }
+}
+
+# Sort the receivers wrt data rate
+puts "\nBefore sorting wrt data rate: "
+puts -nonewline "Nodes: "
+printArray handOffNodes $noOfHandOffNodes
+puts -nonewline "\nData rate: "
+printArray handOffNodesDR $noOfHandOffNodes
+sort handOffNodes handOffNodesDR $noOfHandOffNodes
+puts "\nAfter sorting wrt data rate: "
+puts -nonewline "Nodes: "
+printArray handOffNodes $noOfHandOffNodes
+puts -nonewline "\nData rate: "
+printArray handOffNodesDR $noOfHandOffNodes
+puts ""
 
 # Define a 'finish' procedure
 proc finish {} {
