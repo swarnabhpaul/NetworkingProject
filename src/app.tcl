@@ -26,6 +26,7 @@ set val(y)  300   ;# in metres
 set val(stop)		10
 set noOfChannels 3
 set thresholdDataRate 8.0                          ;# value is in Mbps
+set thresholdEnergy 3.0                            ;# value is in Joules
 #Adhoc OnDemand Distance Vector
 
 # Create a simulator object
