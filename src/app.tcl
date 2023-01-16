@@ -183,6 +183,11 @@ proc printArray { arr_arg N } {
   }
 }
 
+# Function to compute the energy consumed by a cluster head
+proc energyConsumedByCH { clusterHead BS arrX arrY } {
+  set
+}
+
 # Initialize nodes randomly
 # set i 1
 # while { $i <= $val(nn) } {
@@ -507,6 +512,27 @@ printArray handOffNodes $noOfHandOffNodes
 puts -nonewline "\nData rate: "
 printArray handOffNodesDR $noOfHandOffNodes
 puts ""
+
+# Find the nodes to be removed from the clusters one by one until energy consumed by that cluster head falls below threshold energy
+for { set i 0 } { $i < $noOfClusters } { incr i } {
+  set noOfClusterNodesForHandOff($i) 0
+}
+for { set i 0 } { $i < $noOfHandOffNodes } { incr i } {
+  set clusterNodesForHandOff($parentCluster($handOffNodes($i)),$noOfClusterNodesForHandOff($parentCluster($handOffNodes($i)))) $handOffNodes($i)
+  incr noOfClusterNodesForHandOff($parentCluster($handOffNodes($i)))
+}
+# debug print
+puts ""
+puts "Hand Off nodes cluster wise:"
+for { set i 0 } { $i < $noOfClusters } { incr i } {
+  if { $noOfClusterNodesForHandOff($i) > 0 } {
+    puts -nonewline "$clusterCentralNode($i) -> "
+    for { set j 0 } { $j < $noOfClusterNodesForHandOff($i) } { incr j } {
+      puts -nonewline "$clusterNodesForHandOff($i,$j) "
+    }
+    puts ""
+  }
+}
 
 # Define a 'finish' procedure
 proc finish {} {
