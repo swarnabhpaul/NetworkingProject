@@ -183,9 +183,41 @@ proc printArray { arr_arg N } {
   }
 }
 
+#Function to compute data rate from BS to cluster head
+proc DATAtoCH { clusterHead BS arrX_arg arrY_arg } {
+  upvar 1 $arrX_arg arrX
+  upvar 1 $arrY_arg arrY
+  # Set constants
+  set W 5
+  set P 39.810717055
+  set g_mul_h_0_sqr_mul_epsilon 0.0011015393
+  set alpha 4
+  set sigma_sqr 1.995262315e-14
+  # Calculation of datarate
+  set l [ expr ( $arrX($clusterHead) - $arrX($BS) ) * ( $arrX($clusterHead) - $arrX($BS) ) + ( $arrY($clusterHead) - $arrY($BS) ) * ( $arrY($clusterHead) - $arrY($BS) ) ]
+  set l [ expr sqrt($l) ]
+  set G [ expr $g_mul_h_0_sqr_mul_epsilon * pow($l,[ expr -$alpha ]) ]
+  set gamma [ expr [ expr $P * $G ] / [ expr $sigma_sqr ] ]
+  set datarate [ expr $W * [ expr log([ expr 1 + $gamma ]) / log(2) ] ]
+  return $datarate
+}
+
 # Function to compute the energy consumed by a cluster head
-proc energyConsumedByCH { clusterHead BS arrX arrY } {
-  set
+proc energyConsumedByCH { clusterHead BS worstLinkDR clusterSize arrX_arg arrY_arg } {
+  upvar 1 $arrX_arg arrX
+  upvar 1 $arrY_arg arrY
+  set D_T 1
+  set P_K_Rx 1.8
+  set P_K_Tx 1.425
+  set receivingEnergyBS [ expr $D_T * $P_K_Rx / [ DATAtoCH $clusterHead $BS arrX arrY ] ]
+  if { $clusterSize == 1 } {
+    set epsilon_k 1.0
+  } else {
+    set epsilon_k [ expr 1.0 / [ expr $clusterSize - 1 ] ]
+  }
+  set transmittingEnergyOfCH [ expr $D_T * $epsilon_k * $P_K_Tx * $clusterSize / $worstLinkDR ]
+  set totalEnergyOfCH [ expr $receivingEnergyBS + $transmittingEnergyOfCH ]
+  return $totalEnergyOfCH
 }
 
 # Initialize nodes randomly
@@ -531,6 +563,37 @@ for { set i 0 } { $i < $noOfClusters } { incr i } {
       puts -nonewline "$clusterNodesForHandOff($i,$j) "
     }
     puts ""
+  }
+}
+
+# Start removing hand-off nodes from each cluster until consumed energy of that cluster head < threshold energy
+for { set i 0 } { $i < $noOfClusters } { incr i } {
+  set noOfNodesRemovedFromCluster($i) 0
+  if { $noOfClusterNodesForHandOff($i) > 0 } {
+    set CHenergyConsumed [ energyConsumedByCH $clusterCentralNode($i) 0 $dataRateOfCluster($i) $clusterSize($i) arrX arrY ]
+    puts "(Initial: $CHenergyConsumed) "
+    for { set j 0 } { $j < $noOfClusterNodesForHandOff($i) && $CHenergyConsumed > $thresholdEnergy } { incr j } {
+      for { set k $nodeClusterIndex($clusterNodesForHandOff($i,$j)) } { $k < [ expr $clusterSize($i) - 1 ] } { incr k } {
+        set clusterNodes($i,$k) $clusterNodes($i,[ expr $k + 1 ])
+        incr nodeClusterIndex($clusterNodes($i,[ expr $k + 1 ])) -1
+      }
+      set nodeClusterIndex($clusterNodesForHandOff($i,$j)) -1
+      incr clusterSize($i) -1
+      puts -nonewline "Removed $clusterNodesForHandOff($i,$j) ( cluster energy $CHenergyConsumed -> "
+      if { $clusterSize($i) > 0 } {
+        set longestDistMember($i) -1
+        for { set k 0 } { $k < $clusterSize($i) } { incr k } {
+          if { $longestDistMember($i) == -1 || [ expr ( $arrX($clusterCentralNode($i)) - $arrX($clusterNodes($i,$k)) ) * ( $arrX($clusterCentralNode($i)) - $arrX($clusterNodes($i,$k)) ) + ( $arrY($clusterCentralNode($i)) - $arrY($clusterNodes($i,$k)) ) * ( $arrY($clusterCentralNode($i)) - $arrY($clusterNodes($i,$k)) ) ] > $longestDist($i) } {
+            set longestDistMember($i) $clusterNodes($i,$k)
+            set longestDist($i) [ expr ( $arrX($clusterCentralNode($i)) - $arrX($clusterNodes($i,$k)) ) * ( $arrX($clusterCentralNode($i)) - $arrX($clusterNodes($i,$k)) ) + ( $arrY($clusterCentralNode($i)) - $arrY($clusterNodes($i,$k)) ) * ( $arrY($clusterCentralNode($i)) - $arrY($clusterNodes($i,$k)) ) ]
+          }
+        }
+        set dataRateOfCluster($i) [ DATAtoreceiver $longestDistMember($i) $clusterCentralNode($i) clusterheadsForRB noOfClustersforRB $flag($clusterCentralNode($i)) arrX arrY ]
+        set CHenergyConsumed [ energyConsumedByCH $clusterCentralNode($i) 0 $dataRateOfCluster($i) $clusterSize($i) arrX arrY ]
+      }
+      # Recompute worst link data rate of cluster
+      puts "$CHenergyConsumed)"
+    }
   }
 }
 
