@@ -26,7 +26,7 @@ set val(y)  300   ;# in metres
 set val(stop)		10
 set noOfChannels 3
 set thresholdDataRate 8.0                          ;# value is in Mbps
-set thresholdEnergy 3.0                            ;# value is in Joules
+set thresholdEnergy 0.3                            ;# value is in Joules
 #Adhoc OnDemand Distance Vector
 
 # Create a simulator object
@@ -568,6 +568,7 @@ for { set i 0 } { $i < $noOfClusters } { incr i } {
 
 # Start removing hand-off nodes from each cluster until consumed energy of that cluster head < threshold energy
 for { set i 0 } { $i < $noOfClusters } { incr i } {
+  set indexOfCluster($i) $i
   set noOfNodesRemovedFromCluster($i) 0
   if { $noOfClusterNodesForHandOff($i) > 0 } {
     set CHenergyConsumed [ energyConsumedByCH $clusterCentralNode($i) 0 $dataRateOfCluster($i) $clusterSize($i) arrX arrY ]
@@ -581,6 +582,7 @@ for { set i 0 } { $i < $noOfClusters } { incr i } {
       incr clusterSize($i) -1
       puts -nonewline "Removed $clusterNodesForHandOff($i,$j) ( cluster energy $CHenergyConsumed -> "
       if { $clusterSize($i) > 0 } {
+        # Recompute worst link data rate of cluster
         set longestDistMember($i) -1
         for { set k 0 } { $k < $clusterSize($i) } { incr k } {
           if { $longestDistMember($i) == -1 || [ expr ( $arrX($clusterCentralNode($i)) - $arrX($clusterNodes($i,$k)) ) * ( $arrX($clusterCentralNode($i)) - $arrX($clusterNodes($i,$k)) ) + ( $arrY($clusterCentralNode($i)) - $arrY($clusterNodes($i,$k)) ) * ( $arrY($clusterCentralNode($i)) - $arrY($clusterNodes($i,$k)) ) ] > $longestDist($i) } {
@@ -591,11 +593,25 @@ for { set i 0 } { $i < $noOfClusters } { incr i } {
         set dataRateOfCluster($i) [ DATAtoreceiver $longestDistMember($i) $clusterCentralNode($i) clusterheadsForRB noOfClustersforRB $flag($clusterCentralNode($i)) arrX arrY ]
         set CHenergyConsumed [ energyConsumedByCH $clusterCentralNode($i) 0 $dataRateOfCluster($i) $clusterSize($i) arrX arrY ]
       }
-      # Recompute worst link data rate of cluster
       puts "$CHenergyConsumed)"
+      incr noOfNodesRemovedFromCluster($i)
     }
   }
 }
+
+# Sort the clusters wrt no. of nodes removed
+puts "\nBefore sorting wrt no. of nodes removed: "
+puts -nonewline "Clusters: "
+printArray indexOfCluster $noOfClusters
+puts -nonewline "\nNodes removed: "
+printArray noOfNodesRemovedFromCluster $noOfClusters
+sort indexOfCluster noOfNodesRemovedFromCluster $noOfClusters
+puts "\nAfter sorting wrt no. of nodes removed: "
+puts -nonewline "Clusters: "
+printArray indexOfCluster $noOfClusters
+puts -nonewline "\nNodes removed: "
+printArray noOfNodesRemovedFromCluster $noOfClusters
+puts ""
 
 # Define a 'finish' procedure
 proc finish {} {
