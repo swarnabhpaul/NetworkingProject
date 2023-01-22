@@ -646,11 +646,45 @@ for { set i [ expr $noOfClusters - 1 ] } { $i >= 0 } { incr i -1 } {
         incr clusterSize($possibleClusterIndex)
         set flag($clusterNodesForHandOff($indexOfCluster($i),$j)) $flag($clusterCentralNode($possibleClusterIndex))
         puts "$clusterNodesForHandOff($indexOfCluster($i),$j) -> $clusterCentralNode($possibleClusterIndex)"
+        if { $flag($clusterNodesForHandOff($indexOfCluster($i),$j)) == 1 } {
+          $node_($clusterNodesForHandOff($indexOfCluster($i),$j)) color green
+          $ns at 8.0 "$node_($clusterNodesForHandOff($indexOfCluster($i),$j)) color green"
+        }
+        if { $flag($clusterNodesForHandOff($indexOfCluster($i),$j)) == 2 } {
+          $node_($clusterNodesForHandOff($indexOfCluster($i),$j)) color blue
+          $ns at 8.0 "$node_($clusterNodesForHandOff($indexOfCluster($i),$j)) color blue"
+        }
+        if { $flag($clusterNodesForHandOff($indexOfCluster($i),$j)) == 3 } {
+          $node_($clusterNodesForHandOff($indexOfCluster($i),$j)) color yellow
+          $ns at 8.0 "$node_($clusterNodesForHandOff($indexOfCluster($i),$j)) color yellow"
+        }
       } else {
         puts "$clusterNodesForHandOff($indexOfCluster($i),$j) -> -1"
       }
     }
   }
+}
+
+# Print all the clusters after hand offs
+puts "\nClusters after hand off:"
+for { set i 0 } { $i < $noOfClusters } { incr i } {
+  set longestDistMember($i) -1
+  set longestDist($i) -1
+  puts -nonewline "$clusterCentralNode($i) -> "
+  for { set j 0 } { $j < $clusterSize($i) } { incr j } {
+    puts -nonewline "$clusterNodes($i,$j) "
+    if { $longestDistMember($i) == -1 || [ expr ( $arrX($clusterCentralNode($i)) - $arrX($clusterNodes($i,$j)) ) * ( $arrX($clusterCentralNode($i)) - $arrX($clusterNodes($i,$j)) ) + ( $arrY($clusterCentralNode($i)) - $arrY($clusterNodes($i,$j)) ) * ( $arrY($clusterCentralNode($i)) - $arrY($clusterNodes($i,$j)) ) ] > $longestDist($i) } {
+      set longestDistMember($i) $clusterNodes($i,$j)
+      set longestDist($i) [ expr ( $arrX($clusterCentralNode($i)) - $arrX($clusterNodes($i,$j)) ) * ( $arrX($clusterCentralNode($i)) - $arrX($clusterNodes($i,$j)) ) + ( $arrY($clusterCentralNode($i)) - $arrY($clusterNodes($i,$j)) ) * ( $arrY($clusterCentralNode($i)) - $arrY($clusterNodes($i,$j)) ) ]
+    }
+  }
+  if { $clusterSize($i) > 0 } {
+    puts -nonewline "($longestDistMember($i) : $longestDist($i)) "
+    set dataRateOfCluster($i) [ DATAtoreceiver $longestDistMember($i) $clusterCentralNode($i) clusterheadsForRB noOfClustersforRB $flag($clusterCentralNode($i)) arrX arrY ]
+    puts -nonewline "(Data rate: $dataRateOfCluster($i) Mbps) "
+  }
+  puts -nonewline "(RB: $flag($clusterCentralNode($i)))"
+  puts ""
 }
 
 # Define a 'finish' procedure
