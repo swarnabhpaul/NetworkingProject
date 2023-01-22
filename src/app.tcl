@@ -215,7 +215,7 @@ proc energyConsumedByCH { clusterHead BS worstLinkDR clusterSize arrX_arg arrY_a
   } else {
     set epsilon_k [ expr 1.0 / [ expr $clusterSize - 1 ] ]
   }
-  set transmittingEnergyOfCH [ expr $D_T * $epsilon_k * $P_K_Tx * $clusterSize / $worstLinkDR ]
+  set transmittingEnergyOfCH [ expr [ expr $D_T * $epsilon_k * $P_K_Tx * $clusterSize ] / $worstLinkDR ]
   set totalEnergyOfCH [ expr $receivingEnergyBS + $transmittingEnergyOfCH ]
   return $totalEnergyOfCH
 }
@@ -579,6 +579,9 @@ for { set i 0 } { $i < $noOfClusters } { incr i } {
         incr nodeClusterIndex($clusterNodes($i,[ expr $k + 1 ])) -1
       }
       set nodeClusterIndex($clusterNodesForHandOff($i,$j)) -1
+      set flag($clusterNodesForHandOff($i,$j)) 0
+      $node_($clusterNodesForHandOff($i,$j)) color black
+      $ns at 7.0 "$node_($clusterNodesForHandOff($i,$j)) color black"
       incr clusterSize($i) -1
       puts -nonewline "Removed $clusterNodesForHandOff($i,$j) ( cluster energy $CHenergyConsumed -> "
       if { $clusterSize($i) > 0 } {
@@ -612,6 +615,43 @@ printArray indexOfCluster $noOfClusters
 puts -nonewline "\nNodes removed: "
 printArray noOfNodesRemovedFromCluster $noOfClusters
 puts ""
+
+# Try to assign clusters to hand off nodes
+puts ""
+puts "Hand offs:"
+for { set i [ expr $noOfClusters - 1 ] } { $i >= 0 } { incr i -1 } {
+  if { $noOfNodesRemovedFromCluster($i) > 0 } {
+    for { set j 0 } { $j < $noOfNodesRemovedFromCluster($i) } { incr j } {
+      set minEnergy -1
+      set possibleClusterIndex -1
+      for { set k 0 } { $k < $noOfClusters } { incr k } {
+        set dataRate [ DATAtoreceiver $clusterNodesForHandOff($indexOfCluster($i),$j) $clusterCentralNode($k) clusterheadsForRB noOfClustersforRB $flag($clusterCentralNode($k)) arrX arrY ]
+        if { $dataRate < $thresholdDataRate } {
+          continue
+        }
+        if { $clusterSize($k) > 0 && [ expr ( $arrX($clusterNodesForHandOff($indexOfCluster($i),$j)) - $arrX($clusterCentralNode($k)) ) * ( $arrX($clusterNodesForHandOff($indexOfCluster($i),$j)) - $arrX($clusterCentralNode($k)) ) + ( $arrY($clusterNodesForHandOff($indexOfCluster($i),$j)) - $arrY($clusterCentralNode($k)) ) * ( $arrY($clusterNodesForHandOff($indexOfCluster($i),$j)) - $arrY($clusterCentralNode($k)) ) ] < $longestDist($k) } {
+          set dataRate $dataRateOfCluster($k)
+        }
+        set CHenergyConsumed [ energyConsumedByCH $clusterCentralNode($k) 0 $dataRate [ expr $clusterSize($k) + 1 ] arrX arrY ]
+        if { $CHenergyConsumed > $thresholdEnergy } {
+          continue
+        }
+        if { $minEnergy == -1 || $CHenergyConsumed < $minEnergy } {
+          set minEnergy $CHenergyConsumed
+          set possibleClusterIndex $k
+        }
+      }
+      if { $possibleClusterIndex != -1 } {
+        set clusterNodes($possibleClusterIndex,$clusterSize($possibleClusterIndex)) $clusterNodesForHandOff($indexOfCluster($i),$j)
+        incr clusterSize($possibleClusterIndex)
+        set flag($clusterNodesForHandOff($indexOfCluster($i),$j)) $flag($clusterCentralNode($possibleClusterIndex))
+        puts "$clusterNodesForHandOff($indexOfCluster($i),$j) -> $clusterCentralNode($possibleClusterIndex)"
+      } else {
+        puts "$clusterNodesForHandOff($indexOfCluster($i),$j) -> -1"
+      }
+    }
+  }
+}
 
 # Define a 'finish' procedure
 proc finish {} {
