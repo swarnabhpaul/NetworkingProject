@@ -21,8 +21,8 @@ set val(ant)            Antenna/OmniAntenna        ;# antenna model
 set val(ifqlen)         50                         ;# max packet in ifq
 set val(nn)             100                         ;# number of mobilenodes
 set val(rp)             AODV                       ;# routing protocol
-set val(x)  300   ;# in metres
-set val(y)  300   ;# in metres
+set val(x)  500   ;# in metres
+set val(y)  500   ;# in metres
 set val(stop)		10
 set noOfChannels 3
 set thresholdDataRate 8.0                          ;# value is in Mbps

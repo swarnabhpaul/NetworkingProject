@@ -1,0 +1,274 @@
+#Step 1 initialize variables
+#Step 2 - Create a Simulator object
+#step 3 - Create Tracing and animation file
+#step 4 - topography
+#step 5 - GOD - General Operations Director
+#step 6 - Create nodes
+#Step 7 - Create Channel (Communication PATH)
+#step 8 - Position of the nodes (Wireless nodes needs a location)
+#step 9 - Any mobility codes (if the nodes are moving)
+#step 10 - TCP, UDP Traffic
+#run the simulation
+
+#initialize the variables
+set val(chan)           Channel/WirelessChannel    ;#Channel Type
+set val(prop)           Propagation/TwoRayGround   ;# radio-propagation model
+set val(netif)          Phy/WirelessPhy            ;# network interface type WAVELAN DSSS 2.4GHz
+set val(mac)            Mac/802_11                 ;# MAC type
+set val(ifq)            Queue/DropTail/PriQueue    ;# interface queue type
+set val(ll)             LL                         ;# link layer type
+set val(ant)            Antenna/OmniAntenna        ;# antenna model
+set val(ifqlen)         50                         ;# max packet in ifq
+set val(nn)             350                         ;# number of mobilenodes
+set val(rp)             AODV                       ;# routing protocol
+set val(x)  500   ;# in metres
+set val(y)  500   ;# in metres
+set val(stop)		10
+set noOfChannels 3
+set thresholdDataRate 8.0                          ;# value is in Mbps
+set thresholdEnergy 0.3                            ;# value is in Joules
+#Adhoc OnDemand Distance Vector
+
+# Create a simulator object
+set ns [new Simulator]
+
+#creation of Trace and namfile
+set tracefile [open aout.tr w]
+$ns trace-all $tracefile
+
+#Creation of Network Animation file
+set namfile [open aout.nam w]
+$ns namtrace-all-wireless $namfile $val(x) $val(y)
+
+#create topography
+set topo [new Topography]
+$topo load_flatgrid $val(x) $val(y)
+
+#GOD Creation - General Operations Director
+create-god $val(nn)
+
+set channel1 [new $val(chan)]
+set channel2 [new $val(chan)]
+
+#configure the node
+$ns node-config -adhocRouting $val(rp) \
+  -llType $val(ll) \
+  -macType $val(mac) \
+  -ifqType $val(ifq) \
+  -ifqLen $val(ifqlen) \
+  -antType $val(ant) \
+  -propType $val(prop) \
+  -phyType $val(netif) \
+  -topoInstance $topo \
+  -agentTrace ON \
+  -macTrace ON \
+  -routerTrace ON \
+  -movementTrace ON \
+  -channel $channel1
+
+# Define different colors
+# for data flows (for NAM)
+#$ns color 1 Blue
+#$ns color 2 Red
+
+# Create BS
+set node_(0) [$ns node]
+set arrX(0) [ expr $val(x)/2 ]
+set arrY(0) [ expr $val(y)/2 ]
+$node_(0) set X_ $arrX(0)
+$node_(0) set Y_ $arrY(0)
+#$node_(0) random-motion 0
+$ns initial_node_pos $node_(0) 10
+$node_(0) color red
+$ns at 0.0 "$node_(0) color red"
+
+# Create nodes
+set minDist 10
+for { set i 1 } { $i <= $val(nn) } { incr i } {
+  set node_($i) [$ns node]
+}
+
+
+# Read co-ordinate data of nodes from file and initialize them
+# set fx [open "Nodes_X_$val(nn).txt" "r"]
+# for {set i 1} {$i <= $val(nn)} {incr i} {
+#   fconfigure $fx -buffering line
+#   gets $fx data
+#   # Putting the data into an array
+#   set arrX($i) $data
+# }
+# set fx [open "Nodes_Y_$val(nn).txt" "r"]
+# for {set i 1} {$i <= $val(nn)} {incr i} {
+#   fconfigure $fx -buffering line
+#   gets $fx data
+#   # Putting the data into an array
+#   set arrY($i) $data
+# }
+# for {set i 1} {$i <= $val(nn)} {incr i} {
+#   $node_($i) set X_ $arrX($i)
+#   $node_($i) set Y_ $arrY($i)
+#   $node_($i) random-motion 0
+#   $ns initial_node_pos $node_($i) 10
+# }
+
+# Initialize nodes randomly
+set i 1
+while { $i <= $val(nn) } {
+  set X [ expr rand() * [ expr $val(x) - 1 ] ]
+  set Y [ expr rand() * [ expr $val(y) - 1 ] ]
+  set minDistMaintained 1
+  for { set j 0 } { $j < $i } { incr j } {
+    if { [ expr ( $X - $arrX($j) ) * ( $X - $arrX($j) ) + ( $Y - $arrY($j) ) * ( $Y - $arrY($j) ) ] < [ expr $minDist * $minDist ] } {
+      set minDistMaintained 0
+      break
+    }
+  }
+  if { $minDistMaintained == 1 } {
+    set arrX($i) $X
+    set arrY($i) $Y
+    $node_($i) set X_ $X
+    $node_($i) set Y_ $Y
+    #$node_($i) random-motion 0
+    $ns initial_node_pos $node_($i) 10
+    incr i
+  }
+}
+
+# Initialize flag (channel) for nodes
+for { set i 1 } { $i <= $val(nn) } { incr i } {
+  set flag($i) 0
+}
+
+# Allocate clusters
+puts "START"
+set noOfClusters 0
+set clusterRadius 30
+for { set i 1 } { $i <= $val(nn) } { incr i } {
+  # Check whether current node can be cluster's central node
+  if { $flag($i) != 0 } {
+    continue
+  }
+  set clusterPossible 0
+  set numNodesInCluster 0
+  for {set j 1 } { $j <= $noOfChannels } { incr j } {
+    set allocatedChannel($j) 0
+  }
+  for {set j 0 } { $j < $noOfClusters } { incr j } {
+    if { [ expr ( $arrX($i) - $arrX($clusterCentralNode($j)) ) * ( $arrX($i) - $arrX($clusterCentralNode($j)) ) + ( $arrY($i) - $arrY($clusterCentralNode($j)) ) * ( $arrY($i) - $arrY($clusterCentralNode($j)) ) ] < [ expr $clusterRadius * $clusterRadius * 4 ] && $i != $clusterCentralNode($j) } {
+      set allocatedChannel($flag($clusterCentralNode($j))) 1
+    }
+  }
+  for {set j 1 } { $j <= $val(nn) } { incr j } {
+    if { [ expr ( $arrX($i) - $arrX($j) ) * ( $arrX($i) - $arrX($j) ) + ( $arrY($i) - $arrY($j) ) * ( $arrY($i) - $arrY($j) ) ] < [ expr $clusterRadius * $clusterRadius ] && $i != $j && $flag($j) == 0 } {
+      incr numNodesInCluster
+    }
+  }
+  for {set j 1 } { $j <= $noOfChannels } { incr j } {
+    if { $allocatedChannel($j) == 0 && $numNodesInCluster > 0 } {
+      set clusterPossible $j
+      break
+    }
+  }
+  # Allocate cluster if possible
+  if { $clusterPossible != 0 } {
+    set clusterSize($noOfClusters) 0
+    set clusterCentralNode($noOfClusters) $i
+    set flag($i) $clusterPossible
+    for {set j 1 } { $j <= $val(nn) } { incr j } {
+      if { [ expr ( $arrX($i) - $arrX($j) ) * ( $arrX($i) - $arrX($j) ) + ( $arrY($i) - $arrY($j) ) * ( $arrY($i) - $arrY($j) ) ] < [ expr $clusterRadius * $clusterRadius ] && $i != $j && $flag($j) == 0 } {
+        set clusterNodes($noOfClusters,$clusterSize($noOfClusters)) $j
+        set flag($j) $clusterPossible
+        incr clusterSize($noOfClusters)
+      }
+    }
+    incr noOfClusters
+  }
+}
+
+# Print the clusters
+for { set i 0 } { $i < $noOfClusters } { incr i } {
+  puts -nonewline "$clusterCentralNode($i) -> "
+  for { set j 0 } { $j < $clusterSize($i) } { incr j } {
+    puts -nonewline "$clusterNodes($i,$j) "
+  }
+  puts ""
+}
+
+# Color the nodes according to channel (1 - green & 2 - blue)
+for { set i 0 } { $i < $noOfClusters } { incr i } {
+  if { $flag($clusterCentralNode($i)) == 1} {
+    $node_($clusterCentralNode($i)) color green
+    $ns at 0.0 "$node_($clusterCentralNode($i)) color green"
+  }
+  if { $flag($clusterCentralNode($i)) == 2} {
+    $node_($clusterCentralNode($i)) color blue
+    $ns at 0.0 "$node_($clusterCentralNode($i)) color blue"
+  }
+  if { $flag($clusterCentralNode($i)) == 3} {
+    $node_($clusterCentralNode($i)) color yellow
+    $ns at 0.0 "$node_($clusterCentralNode($i)) color yellow"
+  }
+  for { set j 0 } { $j < $clusterSize($i) } { incr j } {
+    if { $flag($clusterNodes($i,$j)) == 1 } {
+      $node_($clusterNodes($i,$j)) color green
+      $ns at 0.0 "$node_($clusterNodes($i,$j)) color green"
+    }
+    if { $flag($clusterNodes($i,$j)) == 2 } {
+      $node_($clusterNodes($i,$j)) color blue
+      $ns at 0.0 "$node_($clusterNodes($i,$j)) color blue"
+    }
+    if { $flag($clusterNodes($i,$j)) == 3 } {
+      $node_($clusterNodes($i,$j)) color yellow
+      $ns at 0.0 "$node_($clusterNodes($i,$j)) color yellow"
+    }
+  }
+}
+
+# Find number of nodes allocated to clusters
+set servedUserCount 0
+for { set i 1 } { $i <= $val(nn) } { incr i } {
+  if { $flag($i) != 0 } {
+    incr servedUserCount
+  }
+}
+puts "Served users -> $servedUserCount out of $val(nn)"
+
+# Store the x and y co-ordinates in different files
+# arrX(0 to val(nn)) has x co-ordinates
+# arrY(0 to val(nn)) has y co-ordinates
+# Naming convention: Nodes_<number of nodes>_X.txt
+# Naming convention: Nodes_<number of nodes>_Y.txt
+set fx [open "Nodes_X_$val(nn).txt" w]
+set fy [open "Nodes_Y_$val(nn).txt" w]
+for { set i 1 } { $i <= $val(nn) } { incr i } {
+  puts $fx $arrX($i)
+  puts $fy $arrY($i)
+}
+close $fx
+close $fy
+
+# Define a 'finish' procedure
+proc finish {} {
+  global ns tracefile namfile
+  $ns flush-trace
+
+  # Close the NAM trace file
+  close $tracefile
+  close $namfile
+
+  # Execute NAM on the trace file
+  exec nam aout.nam &
+  exit 0
+}
+
+# Call the finish procedure after
+# 10 seconds of simulation time
+$ns at $val(stop) "$ns nam-end-wireless $val(stop)"
+$ns at $val(stop) "finish"
+
+# Run the simulation
+$ns run
+
+
+
+
