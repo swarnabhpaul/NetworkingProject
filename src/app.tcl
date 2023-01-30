@@ -427,7 +427,6 @@ for { set i 0 } { $i < $noOfMobilityNodes } { incr i } {
       set coordinatesAllocated 1
     }
   }
-  set flag($mobNode($i)) 0
   $ns at 2 "$node_($mobNode($i)) setdest $mobX($i) $mobY($i) 100 "
   for { set j $index } { $j < [ expr $totalClusterNodes - 1 ] } { incr j } {
     set allClusterNodesList($j) $allClusterNodesList([ expr $j + 1 ])
