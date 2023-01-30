@@ -610,6 +610,15 @@ for { set i 0 } { $i < $noOfClusters } { incr i } {
   puts ""
 }
 
+# Find number of nodes allocated to clusters
+set servedUserCount 0
+for { set i 1 } { $i <= $val(nn) } { incr i } {
+  if { $flag($i) != 0 } {
+    incr servedUserCount
+  }
+}
+puts "Served users -> $servedUserCount out of $val(nn)"
+
 # Define a 'finish' procedure
 proc finish {} {
   global ns tracefile namfile
