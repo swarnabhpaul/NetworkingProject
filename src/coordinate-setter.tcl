@@ -90,49 +90,49 @@ for { set i 1 } { $i <= $val(nn) } { incr i } {
 
 
 # Read co-ordinate data of nodes from file and initialize them
-# set fx [open "Nodes_X_$val(nn).txt" "r"]
-# for {set i 1} {$i <= $val(nn)} {incr i} {
-#   fconfigure $fx -buffering line
-#   gets $fx data
-#   # Putting the data into an array
-#   set arrX($i) $data
-# }
-# set fx [open "Nodes_Y_$val(nn).txt" "r"]
-# for {set i 1} {$i <= $val(nn)} {incr i} {
-#   fconfigure $fx -buffering line
-#   gets $fx data
-#   # Putting the data into an array
-#   set arrY($i) $data
-# }
-# for {set i 1} {$i <= $val(nn)} {incr i} {
-#   $node_($i) set X_ $arrX($i)
-#   $node_($i) set Y_ $arrY($i)
-#   $node_($i) random-motion 0
-#   $ns initial_node_pos $node_($i) 10
-# }
+set fx [open "Nodes_X_$val(nn).txt" "r"]
+for {set i 1} {$i <= $val(nn)} {incr i} {
+  fconfigure $fx -buffering line
+  gets $fx data
+  # Putting the data into an array
+  set arrX($i) $data
+}
+set fx [open "Nodes_Y_$val(nn).txt" "r"]
+for {set i 1} {$i <= $val(nn)} {incr i} {
+  fconfigure $fx -buffering line
+  gets $fx data
+  # Putting the data into an array
+  set arrY($i) $data
+}
+for {set i 1} {$i <= $val(nn)} {incr i} {
+  $node_($i) set X_ $arrX($i)
+  $node_($i) set Y_ $arrY($i)
+  $node_($i) random-motion 0
+  $ns initial_node_pos $node_($i) 10
+}
 
 # Initialize nodes randomly
-set i 1
-while { $i <= $val(nn) } {
-  set X [ expr rand() * [ expr $val(x) - 1 ] ]
-  set Y [ expr rand() * [ expr $val(y) - 1 ] ]
-  set minDistMaintained 1
-  for { set j 0 } { $j < $i } { incr j } {
-    if { [ expr ( $X - $arrX($j) ) * ( $X - $arrX($j) ) + ( $Y - $arrY($j) ) * ( $Y - $arrY($j) ) ] < [ expr $minDist * $minDist ] } {
-      set minDistMaintained 0
-      break
-    }
-  }
-  if { $minDistMaintained == 1 } {
-    set arrX($i) $X
-    set arrY($i) $Y
-    $node_($i) set X_ $X
-    $node_($i) set Y_ $Y
-    #$node_($i) random-motion 0
-    $ns initial_node_pos $node_($i) 10
-    incr i
-  }
-}
+# set i 1
+# while { $i <= $val(nn) } {
+#   set X [ expr rand() * [ expr $val(x) - 1 ] ]
+#   set Y [ expr rand() * [ expr $val(y) - 1 ] ]
+#   set minDistMaintained 1
+#   for { set j 0 } { $j < $i } { incr j } {
+#     if { [ expr ( $X - $arrX($j) ) * ( $X - $arrX($j) ) + ( $Y - $arrY($j) ) * ( $Y - $arrY($j) ) ] < [ expr $minDist * $minDist ] } {
+#       set minDistMaintained 0
+#       break
+#     }
+#   }
+#   if { $minDistMaintained == 1 } {
+#     set arrX($i) $X
+#     set arrY($i) $Y
+#     $node_($i) set X_ $X
+#     $node_($i) set Y_ $Y
+#     #$node_($i) random-motion 0
+#     $ns initial_node_pos $node_($i) 10
+#     incr i
+#   }
+# }
 
 # Initialize flag (channel) for nodes
 for { set i 1 } { $i <= $val(nn) } { incr i } {
@@ -238,14 +238,14 @@ puts "Served users -> $servedUserCount out of $val(nn)"
 # arrY(0 to val(nn)) has y co-ordinates
 # Naming convention: Nodes_<number of nodes>_X.txt
 # Naming convention: Nodes_<number of nodes>_Y.txt
-set fx [open "Nodes_X_$val(nn).txt" w]
-set fy [open "Nodes_Y_$val(nn).txt" w]
-for { set i 1 } { $i <= $val(nn) } { incr i } {
-  puts $fx $arrX($i)
-  puts $fy $arrY($i)
-}
-close $fx
-close $fy
+# set fx [open "Nodes_X_$val(nn).txt" w]
+# set fy [open "Nodes_Y_$val(nn).txt" w]
+# for { set i 1 } { $i <= $val(nn) } { incr i } {
+#   puts $fx $arrX($i)
+#   puts $fy $arrY($i)
+# }
+# close $fx
+# close $fy
 
 # Define a 'finish' procedure
 proc finish {} {
