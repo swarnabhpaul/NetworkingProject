@@ -508,7 +508,7 @@ puts -nonewline "\nData rate: "
 printArray handOffNodesDR $noOfHandOffNodes
 puts ""
 
-# Find the nodes to be removed from the clusters one by one until energy consumed by that cluster head falls below threshold energy
+# Find the nodes to be removed from the clusters one by one
 for { set i 0 } { $i < $noOfClusters } { incr i } {
   set noOfClusterNodesForHandOff($i) 0
 }
