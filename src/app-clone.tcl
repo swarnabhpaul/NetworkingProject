@@ -532,11 +532,9 @@ for { set i 0 } { $i < $noOfClusters } { incr i } {
 # Start removing hand-off nodes from each cluster until consumed energy of that cluster head < threshold energy
 for { set i 0 } { $i < $noOfClusters } { incr i } {
   set indexOfCluster($i) $i
-  set noOfNodesRemovedFromCluster($i) 0
+  set noOfNodesRemovedFromCluster($i) $noOfClusterNodesForHandOff($i)
   if { $noOfClusterNodesForHandOff($i) > 0 } {
-    set CHenergyConsumed [ energyConsumedByCH $clusterCentralNode($i) 0 $dataRateOfCluster($i) $clusterSize($i) arrX arrY ]
-    puts "(Initial: $CHenergyConsumed) "
-    for { set j 0 } { $j < $noOfClusterNodesForHandOff($i) && $CHenergyConsumed > $thresholdEnergy } { incr j } {
+    for { set j 0 } { $j < $noOfClusterNodesForHandOff($i) } { incr j } {
       for { set k $nodeClusterIndex($clusterNodesForHandOff($i,$j)) } { $k < [ expr $clusterSize($i) - 1 ] } { incr k } {
         set clusterNodes($i,$k) $clusterNodes($i,[ expr $k + 1 ])
         incr nodeClusterIndex($clusterNodes($i,[ expr $k + 1 ])) -1
@@ -546,21 +544,7 @@ for { set i 0 } { $i < $noOfClusters } { incr i } {
       $node_($clusterNodesForHandOff($i,$j)) color black
       $ns at 7.0 "$node_($clusterNodesForHandOff($i,$j)) color black"
       incr clusterSize($i) -1
-      puts -nonewline "Removed $clusterNodesForHandOff($i,$j) ( cluster energy $CHenergyConsumed -> "
-      if { $clusterSize($i) > 0 } {
-        # Recompute worst link data rate of cluster
-        set longestDistMember($i) -1
-        for { set k 0 } { $k < $clusterSize($i) } { incr k } {
-          if { $longestDistMember($i) == -1 || [ expr ( $arrX($clusterCentralNode($i)) - $arrX($clusterNodes($i,$k)) ) * ( $arrX($clusterCentralNode($i)) - $arrX($clusterNodes($i,$k)) ) + ( $arrY($clusterCentralNode($i)) - $arrY($clusterNodes($i,$k)) ) * ( $arrY($clusterCentralNode($i)) - $arrY($clusterNodes($i,$k)) ) ] > $longestDist($i) } {
-            set longestDistMember($i) $clusterNodes($i,$k)
-            set longestDist($i) [ expr ( $arrX($clusterCentralNode($i)) - $arrX($clusterNodes($i,$k)) ) * ( $arrX($clusterCentralNode($i)) - $arrX($clusterNodes($i,$k)) ) + ( $arrY($clusterCentralNode($i)) - $arrY($clusterNodes($i,$k)) ) * ( $arrY($clusterCentralNode($i)) - $arrY($clusterNodes($i,$k)) ) ]
-          }
-        }
-        set dataRateOfCluster($i) [ DATAtoreceiver $longestDistMember($i) $clusterCentralNode($i) clusterheadsForRB noOfClustersforRB $flag($clusterCentralNode($i)) arrX arrY ]
-        set CHenergyConsumed [ energyConsumedByCH $clusterCentralNode($i) 0 $dataRateOfCluster($i) $clusterSize($i) arrX arrY ]
-      }
-      puts "$CHenergyConsumed)"
-      incr noOfNodesRemovedFromCluster($i)
+      puts -nonewline "Removed $clusterNodesForHandOff($i,$j) from $clusterCentralNode($i)"
     }
   }
 }
@@ -575,19 +559,9 @@ for { set i [ expr $noOfClusters - 1 ] } { $i >= 0 } { incr i -1 } {
       set possibleClusterIndex -1
       for { set k 0 } { $k < $noOfClusters } { incr k } {
         set dataRate [ DATAtoreceiver $clusterNodesForHandOff($indexOfCluster($i),$j) $clusterCentralNode($k) clusterheadsForRB noOfClustersforRB $flag($clusterCentralNode($k)) arrX arrY ]
-        if { $dataRate < $thresholdDataRate } {
-          continue
-        }
-        if { $clusterSize($k) > 0 && [ expr ( $arrX($clusterNodesForHandOff($indexOfCluster($i),$j)) - $arrX($clusterCentralNode($k)) ) * ( $arrX($clusterNodesForHandOff($indexOfCluster($i),$j)) - $arrX($clusterCentralNode($k)) ) + ( $arrY($clusterNodesForHandOff($indexOfCluster($i),$j)) - $arrY($clusterCentralNode($k)) ) * ( $arrY($clusterNodesForHandOff($indexOfCluster($i),$j)) - $arrY($clusterCentralNode($k)) ) ] < $longestDist($k) } {
-          set dataRate $dataRateOfCluster($k)
-        }
-        set CHenergyConsumed [ energyConsumedByCH $clusterCentralNode($k) 0 $dataRate [ expr $clusterSize($k) + 1 ] arrX arrY ]
-        if { $CHenergyConsumed > $thresholdEnergy } {
-          continue
-        }
-        if { $minEnergy == -1 || $CHenergyConsumed < $minEnergy } {
-          set minEnergy $CHenergyConsumed
+        if { $dataRate > $thresholdDataRate } {
           set possibleClusterIndex $k
+          break
         }
       }
       if { $possibleClusterIndex != -1 } {
