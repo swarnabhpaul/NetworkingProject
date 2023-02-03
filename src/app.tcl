@@ -452,6 +452,7 @@ for { set i 0 } { $i < $noOfMobilityNodes } { incr i } {
   gets $fy data
   set mobY($i) $data
   set arrY($mobNode($i)) $data
+  $ns at 2 "$node_($mobNode($i)) setdest $mobX($i) $mobY($i) $velocity "
 }
 close $fx
 close $fy

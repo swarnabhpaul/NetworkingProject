@@ -365,83 +365,76 @@ puts "Served users -> $servedUserCount out of $val(nn)"
 
 # Select some nodes randomly for mobility
 set noOfMobilityNodes 10
-puts ""
-puts "Mobility nodes: "
-for { set i 0 } { $i < $noOfMobilityNodes } { incr i } {
-  set index [ expr {int(rand()*$totalClusterNodes)} ]
-  set mobNode($i) $allClusterNodesList($index)
-  puts -nonewline "$mobNode($i) "
-  set coordinatesAllocated 0
-  while { $coordinatesAllocated == 0 } {
-    set X [ expr rand() * [ expr $val(x) - 1 ] ]
-    set Y [ expr rand() * [ expr $val(y) - 1 ] ]
-    set minDistMaintained 1
-    for { set j 0 } { $j <= $val(nn) } { incr j } {
-      if { $mobNode($i) != $j && [ expr ( $X - $arrX($j) ) * ( $X - $arrX($j) ) + ( $Y - $arrY($j) ) * ( $Y - $arrY($j) ) ] < [ expr $minDist * $minDist ] } {
-        set minDistMaintained 0
-        break
-      }
-    }
-    if { $minDistMaintained == 1 } {
-      set mobX($i) $X
-      set mobY($i) $Y
-      set arrX($mobNode($i)) $X
-      set arrY($mobNode($i)) $Y
-      set coordinatesAllocated 1
-    }
-  }
-  $ns at 2 "$node_($mobNode($i)) setdest $mobX($i) $mobY($i) 100 "
-  for { set j $index } { $j < [ expr $totalClusterNodes - 1 ] } { incr j } {
-    set allClusterNodesList($j) $allClusterNodesList([ expr $j + 1 ])
-  }
-  incr totalClusterNodes -1
-}
-puts ""
-
-# Hand-off management for mobile nodes
+set velocity 50
 # puts ""
-# puts "Hand-offs:"
+# puts "Mobility nodes: "
 # for { set i 0 } { $i < $noOfMobilityNodes } { incr i } {
-#   puts -nonewline "$mobNode($i) : $clusterCentralNode($parentCluster($mobNode($i))) -> "
-#   set allocatedClusterNo -1
-#   for { set j 0 } { $j < $noOfClusters } { incr j } {
-#     if { [ expr ( $mobX($i) - $arrX($clusterCentralNode($j)) ) * ( $mobX($i) - $arrX($clusterCentralNode($j)) ) + ( $mobY($i) - $arrY($clusterCentralNode($j)) ) * ( $mobY($i) - $arrY($clusterCentralNode($j)) ) ] < [ expr $clusterRadius * $clusterRadius ] } {
-#       set flag($mobNode($i)) $flag($clusterCentralNode($j))
-#       set allocatedClusterNo $j
-#       break
+#   set index [ expr {int(rand()*$totalClusterNodes)} ]
+#   set mobNode($i) $allClusterNodesList($index)
+#   puts -nonewline "$mobNode($i) "
+#   set coordinatesAllocated 0
+#   while { $coordinatesAllocated == 0 } {
+#     set X [ expr rand() * [ expr $val(x) - 1 ] ]
+#     set Y [ expr rand() * [ expr $val(y) - 1 ] ]
+#     set minDistMaintained 1
+#     for { set j 0 } { $j <= $val(nn) } { incr j } {
+#       if { $mobNode($i) != $j && [ expr ( $X - $arrX($j) ) * ( $X - $arrX($j) ) + ( $Y - $arrY($j) ) * ( $Y - $arrY($j) ) ] < [ expr $minDist * $minDist ] } {
+#         set minDistMaintained 0
+#         break
+#       }
+#     }
+#     if { $minDistMaintained == 1 && [ expr ( $X - $arrX($mobNode($i)) ) * ( $X - $arrX($mobNode($i)) ) + ( $Y - $arrY($mobNode($i)) ) * ( $Y - $arrY($mobNode($i)) ) ] < [ expr $velocity * $velocity * 5 * 5 ] } {
+#       set mobX($i) $X
+#       set mobY($i) $Y
+#       set arrX($mobNode($i)) $X
+#       set arrY($mobNode($i)) $Y
+#       set coordinatesAllocated 1
 #     }
 #   }
-#   if { $allocatedClusterNo != $parentCluster($mobNode($i)) && $nodeClusterIndex($mobNode($i)) != -1 } {
-#     for { set j $nodeClusterIndex($mobNode($i)) } { $j < [ expr $clusterSize($parentCluster($mobNode($i))) - 1 ] } { incr j } {
-#       set clusterNodes($parentCluster($mobNode($i)),$j) $clusterNodes($parentCluster($mobNode($i)),[ expr $j + 1 ])
-#     }
-#     incr clusterSize($parentCluster($mobNode($i))) -1
-#     if { $allocatedClusterNo != -1 } {
-#       set clusterNodes($allocatedClusterNo,$clusterSize($allocatedClusterNo)) $mobNode($i)
-#       incr clusterSize($allocatedClusterNo)
-#     }
+#   $ns at 2 "$node_($mobNode($i)) setdest $mobX($i) $mobY($i) $velocity "
+#   for { set j $index } { $j < [ expr $totalClusterNodes - 1 ] } { incr j } {
+#     set allClusterNodesList($j) $allClusterNodesList([ expr $j + 1 ])
 #   }
-#   if { $flag($mobNode($i)) == 0 } {
-#     puts -nonewline "-1"
-#   }
-#   if { $flag($mobNode($i)) != 0 } {
-#     puts -nonewline "$clusterCentralNode($allocatedClusterNo)"
-#   }
-#   if { $flag($mobNode($i)) == 1 } {
-#     $node_($mobNode($i)) color green
-#     $ns at 7.0 "$node_($mobNode($i)) color green"
-#   }
-#   if { $flag($mobNode($i)) == 2 } {
-#     $node_($mobNode($i)) color blue
-#     $ns at 7.0 "$node_($mobNode($i)) color blue"
-#   }
-#   if { $flag($mobNode($i)) == 3 } {
-#     $node_($mobNode($i)) color yellow
-#     $ns at 7.0 "$node_($mobNode($i)) color yellow"
-#   }
-#   puts ""
+#   incr totalClusterNodes -1
 # }
 # puts ""
+
+# Read mobility nodes data from file
+# Naming convention: Destination_<number of nodes>_X_<velocity>_<no of moblienodes>.txt
+# Naming convention: Destination_<number of nodes>_Y_<velocity>_<no of moblienodes>.txt
+set fx [open "destination_coordinates/Destination_$val(nn)_X_($velocity)_$noOfMobilityNodes.txt" r]
+set fy [open "destination_coordinates/Destination_$val(nn)_Y_($velocity)_$noOfMobilityNodes.txt" r]
+for { set i 0 } { $i < $noOfMobilityNodes } { incr i } {
+  gets $fx data
+  set mobNode($i) $data
+  gets $fx data
+  set mobX($i) $data
+  set arrX($mobNode($i)) $data
+
+  gets $fy data
+  gets $fy data
+  set mobY($i) $data
+  set arrY($mobNode($i)) $data
+  $ns at 2 "$node_($mobNode($i)) setdest $mobX($i) $mobY($i) $velocity "
+}
+close $fx
+close $fy
+
+# Store destination of mobility node in file
+# Naming convention: Destination_<number of nodes>_X_<velocity>_<no of moblienodes>.txt
+# Naming convention: Destination_<number of nodes>_Y_<velocity>_<no of moblienodes>.txt
+# set fx [open "destination_coordinates/Destination_$val(nn)_X_($velocity)_$noOfMobilityNodes.txt" w]
+# set fy [open "destination_coordinates/Destination_$val(nn)_Y_($velocity)_$noOfMobilityNodes.txt" w]
+# for { set i 0 } { $i < $noOfMobilityNodes } { incr i } {
+#   puts $fx $mobNode($i)
+#   puts $fx $mobX($i)
+
+#   puts $fy $mobNode($i)
+#   puts $fy $mobY($i)
+# }
+# close $fx
+# close $fy
+
 
 #Delete empty/obsolete clusters
 # set updatedNoOfClusters 0
@@ -543,7 +536,7 @@ for { set i 0 } { $i < $noOfClusters } { incr i } {
       $node_($clusterNodesForHandOff($i,$j)) color black
       $ns at 7.0 "$node_($clusterNodesForHandOff($i,$j)) color black"
       incr clusterSize($i) -1
-      puts -nonewline "Removed $clusterNodesForHandOff($i,$j) from $clusterCentralNode($i)"
+      puts "Removed $clusterNodesForHandOff($i,$j) from $clusterCentralNode($i)"
     }
   }
 }
