@@ -19,7 +19,7 @@ set val(ifq)            Queue/DropTail/PriQueue    ;# interface queue type
 set val(ll)             LL                         ;# link layer type
 set val(ant)            Antenna/OmniAntenna        ;# antenna model
 set val(ifqlen)         50                         ;# max packet in ifq
-set val(nn)             100                         ;# number of mobilenodes
+set val(nn)             350                         ;# number of mobilenodes
 set val(rp)             AODV                       ;# routing protocol
 set val(x)  500   ;# in metres
 set val(y)  500   ;# in metres
@@ -401,7 +401,7 @@ puts "Served users -> $servedUserCount out of $val(nn)"
 # }
 
 # Select some nodes randomly for mobility
-set noOfMobilityNodes 10
+set noOfMobilityNodes $totalClusterNodes
 set velocity 50
 # puts ""
 # puts "Mobility nodes: "
@@ -536,6 +536,7 @@ printArray handOffNodes $noOfHandOffNodes
 puts -nonewline "\nData rate: "
 printArray handOffNodesDR $noOfHandOffNodes
 puts ""
+puts "\nNo of required hand-off: $noOfHandOffNodes\n"
 
 # Find the nodes to be removed from the clusters one by one until energy consumed by that cluster head falls below threshold energy
 for { set i 0 } { $i < $noOfClusters } { incr i } {
@@ -611,6 +612,7 @@ puts ""
 # Try to assign clusters to hand off nodes
 puts ""
 puts "Hand offs:"
+set noOfUserDropped 0
 for { set i [ expr $noOfClusters - 1 ] } { $i >= 0 } { incr i -1 } {
   if { $noOfNodesRemovedFromCluster($i) > 0 } {
     for { set j 0 } { $j < $noOfNodesRemovedFromCluster($i) } { incr j } {
@@ -652,6 +654,7 @@ for { set i [ expr $noOfClusters - 1 ] } { $i >= 0 } { incr i -1 } {
         }
       } else {
         puts "$clusterNodesForHandOff($indexOfCluster($i),$j) -> -1"
+        incr noOfUserDropped
       }
     }
   }
@@ -678,6 +681,8 @@ for { set i 0 } { $i < $noOfClusters } { incr i } {
   puts -nonewline "(RB: $flag($clusterCentralNode($i)))"
   puts ""
 }
+puts "\nNo. of user drop: $noOfUserDropped"
+puts "\nNo. of cluster heads: $noOfClusters\n"
 
 # Find number of nodes allocated to clusters
 set servedUserCount 0
