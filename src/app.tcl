@@ -19,14 +19,14 @@ set val(ifq)            Queue/DropTail/PriQueue    ;# interface queue type
 set val(ll)             LL                         ;# link layer type
 set val(ant)            Antenna/OmniAntenna        ;# antenna model
 set val(ifqlen)         50                         ;# max packet in ifq
-set val(nn)             350                         ;# number of mobilenodes
+set val(nn)             100                         ;# number of mobilenodes
 set val(rp)             AODV                       ;# routing protocol
 set val(x)  500   ;# in metres
 set val(y)  500   ;# in metres
 set val(stop)		10
 set noOfChannels 3
 set thresholdDataRate 9.0                          ;# value is in Mbps
-set thresholdEnergy 0.3                            ;# value is in Joules
+set thresholdEnergy 1.0                            ;# value is in Joules
 #Adhoc OnDemand Distance Vector
 
 # Create a simulator object
@@ -402,7 +402,7 @@ puts "Served users -> $servedUserCount out of $val(nn)"
 
 # Select some nodes randomly for mobility
 set noOfMobilityNodes $totalClusterNodes
-set velocity 50
+set velocity 20
 # puts ""
 # puts "Mobility nodes: "
 # for { set i 0 } { $i < $noOfMobilityNodes } { incr i } {

@@ -19,14 +19,14 @@ set val(ifq)            Queue/DropTail/PriQueue    ;# interface queue type
 set val(ll)             LL                         ;# link layer type
 set val(ant)            Antenna/OmniAntenna        ;# antenna model
 set val(ifqlen)         50                         ;# max packet in ifq
-set val(nn)             100                         ;# number of mobilenodes
+set val(nn)             300                         ;# number of mobilenodes
 set val(rp)             AODV                       ;# routing protocol
 set val(x)  500   ;# in metres
 set val(y)  500   ;# in metres
 set val(stop)		10
 set noOfChannels 3
 set thresholdDataRate 9.0                          ;# value is in Mbps
-set thresholdEnergy 0.3                            ;# value is in Joules
+set thresholdEnergy 0.6                            ;# value is in Joules
 #Adhoc OnDemand Distance Vector
 
 # Create a simulator object
