@@ -19,7 +19,7 @@ set val(ifq)            Queue/DropTail/PriQueue    ;# interface queue type
 set val(ll)             LL                         ;# link layer type
 set val(ant)            Antenna/OmniAntenna        ;# antenna model
 set val(ifqlen)         50                         ;# max packet in ifq
-set val(nn)             100                         ;# number of mobilenodes
+set val(nn)             150                         ;# number of mobilenodes
 set val(rp)             AODV                       ;# routing protocol
 set val(x)  500   ;# in metres
 set val(y)  500   ;# in metres
@@ -536,7 +536,6 @@ printArray handOffNodes $noOfHandOffNodes
 puts -nonewline "\nData rate: "
 printArray handOffNodesDR $noOfHandOffNodes
 puts ""
-puts "\nNo of required hand-off: $noOfHandOffNodes\n"
 
 # Find the nodes to be removed from the clusters one by one until energy consumed by that cluster head falls below threshold energy
 for { set i 0 } { $i < $noOfClusters } { incr i } {
@@ -560,6 +559,7 @@ for { set i 0 } { $i < $noOfClusters } { incr i } {
 }
 
 # Start removing hand-off nodes from each cluster until consumed energy of that cluster head < threshold energy
+set totalRequiredHandoff 0
 for { set i 0 } { $i < $noOfClusters } { incr i } {
   set indexOfCluster($i) $i
   set noOfNodesRemovedFromCluster($i) 0
@@ -591,9 +591,11 @@ for { set i 0 } { $i < $noOfClusters } { incr i } {
       }
       puts "$CHenergyConsumed)"
       incr noOfNodesRemovedFromCluster($i)
+      incr totalRequiredHandoff
     }
   }
 }
+puts "\nNo of required hand-off: $totalRequiredHandoff\n"
 
 # Sort the clusters wrt no. of nodes removed
 puts "\nBefore sorting wrt no. of nodes removed: "
@@ -613,6 +615,7 @@ puts ""
 puts ""
 puts "Hand offs:"
 set noOfUserDropped 0
+set HONodesTotalDR 0.0
 for { set i [ expr $noOfClusters - 1 ] } { $i >= 0 } { incr i -1 } {
   if { $noOfNodesRemovedFromCluster($i) > 0 } {
     for { set j 0 } { $j < $noOfNodesRemovedFromCluster($i) } { incr j } {
@@ -652,6 +655,8 @@ for { set i [ expr $noOfClusters - 1 ] } { $i >= 0 } { incr i -1 } {
           $node_($clusterNodesForHandOff($indexOfCluster($i),$j)) color yellow
           $ns at 8.0 "$node_($clusterNodesForHandOff($indexOfCluster($i),$j)) color yellow"
         }
+        set dataRateofHONode [ DATAtoreceiver $clusterNodesForHandOff($indexOfCluster($i),$j) $clusterCentralNode($possibleClusterIndex) clusterheadsForRB noOfClustersforRB $flag($clusterCentralNode($possibleClusterIndex)) arrX arrY ]
+        set HONodesTotalDR [ expr $HONodesTotalDR + $dataRateofHONode ]
       } else {
         puts "$clusterNodesForHandOff($indexOfCluster($i),$j) -> -1"
         incr noOfUserDropped
@@ -661,6 +666,7 @@ for { set i [ expr $noOfClusters - 1 ] } { $i >= 0 } { incr i -1 } {
 }
 
 # Print all the clusters after hand offs
+set totalNetworkDR 0.0
 puts "\nClusters after hand off:"
 for { set i 0 } { $i < $noOfClusters } { incr i } {
   set longestDistMember($i) -1
@@ -680,6 +686,7 @@ for { set i 0 } { $i < $noOfClusters } { incr i } {
   }
   puts -nonewline "(RB: $flag($clusterCentralNode($i)))"
   puts ""
+  set totalNetworkDR [ expr $totalNetworkDR + $dataRateOfCluster($i) * $clusterSize($i) ]
 }
 puts "\nNo. of user drop: $noOfUserDropped"
 puts "\nNo. of cluster heads: $noOfClusters\n"
@@ -700,6 +707,12 @@ for { set i 0 } { $i < $noOfClusters } { incr i } {
   set totalEnergyConsumed [ expr $totalEnergyConsumed + $CHenergyConsumed ]
 }
 puts "\nTotal energy consumed: $totalEnergyConsumed"
+
+puts "\nServed HO users -> [ expr $totalRequiredHandoff - $noOfUserDropped ] out of $val(nn)"
+
+puts "\nTotal throughput (data rate): $totalNetworkDR"
+
+puts "\nThroughput of HO users after HO (data rate): $HONodesTotalDR"
 
 # Define a 'finish' procedure
 proc finish {} {
