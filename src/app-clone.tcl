@@ -536,7 +536,6 @@ printArray handOffNodes $noOfHandOffNodes
 puts -nonewline "\nData rate: "
 printArray handOffNodesDR $noOfHandOffNodes
 puts ""
-puts "\nNo of required hand-off: $noOfHandOffNodes\n"
 
 # Find the nodes to be removed from the clusters one by one
 for { set i 0 } { $i < $noOfClusters } { incr i } {
@@ -559,7 +558,8 @@ for { set i 0 } { $i < $noOfClusters } { incr i } {
   }
 }
 
-# Start removing hand-off nodes from each cluster until consumed energy of that cluster head < threshold energy
+# Start removing hand-off nodes from each cluster
+set totalRequiredHandoff 0
 for { set i 0 } { $i < $noOfClusters } { incr i } {
   set indexOfCluster($i) $i
   set noOfNodesRemovedFromCluster($i) $noOfClusterNodesForHandOff($i)
@@ -575,9 +575,11 @@ for { set i 0 } { $i < $noOfClusters } { incr i } {
       $ns at 7.0 "$node_($clusterNodesForHandOff($i,$j)) color black"
       incr clusterSize($i) -1
       puts "Removed $clusterNodesForHandOff($i,$j) from $clusterCentralNode($i)"
+      incr totalRequiredHandoff
     }
   }
 }
+puts "\nNo of required hand-off: $totalRequiredHandoff\n"
 
 # Try to assign clusters to hand off nodes
 puts ""
@@ -655,6 +657,8 @@ for { set i 1 } { $i <= $val(nn) } { incr i } {
   }
 }
 puts "Served users -> $servedUserCount out of $val(nn)"
+
+puts "\nServed HO users -> [ expr $totalRequiredHandoff - $noOfUserDropped ] out of $val(nn)"
 
 # Define a 'finish' procedure
 proc finish {} {
