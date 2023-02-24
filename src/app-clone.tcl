@@ -19,7 +19,7 @@ set val(ifq)            Queue/DropTail/PriQueue    ;# interface queue type
 set val(ll)             LL                         ;# link layer type
 set val(ant)            Antenna/OmniAntenna        ;# antenna model
 set val(ifqlen)         50                         ;# max packet in ifq
-set val(nn)             300                         ;# number of mobilenodes
+set val(nn)             100                         ;# number of mobilenodes
 set val(rp)             AODV                       ;# routing protocol
 set val(x)  500   ;# in metres
 set val(y)  500   ;# in metres
@@ -181,6 +181,43 @@ proc printArray { arr_arg N } {
   for { set i 0 } { $i < $N } { incr i } {
     puts -nonewline "$arr($i) "
   }
+}
+
+#Function to compute data rate from BS to cluster head
+proc DATAtoCH { clusterHead BS arrX_arg arrY_arg } {
+  upvar 1 $arrX_arg arrX
+  upvar 1 $arrY_arg arrY
+  # Set constants
+  set W 5
+  set P 39.810717055
+  set g_mul_h_0_sqr_mul_epsilon 0.0011015393
+  set alpha 4
+  set sigma_sqr 1.995262315e-14
+  # Calculation of datarate
+  set l [ expr ( $arrX($clusterHead) - $arrX($BS) ) * ( $arrX($clusterHead) - $arrX($BS) ) + ( $arrY($clusterHead) - $arrY($BS) ) * ( $arrY($clusterHead) - $arrY($BS) ) ]
+  set l [ expr sqrt($l) ]
+  set G [ expr $g_mul_h_0_sqr_mul_epsilon * pow($l,[ expr -$alpha ]) ]
+  set gamma [ expr [ expr $P * $G ] / [ expr $sigma_sqr ] ]
+  set datarate [ expr $W * [ expr log([ expr 1 + $gamma ]) / log(2) ] ]
+  return $datarate
+}
+
+# Function to compute the energy consumed by a cluster head
+proc energyConsumedByCH { clusterHead BS worstLinkDR clusterSize arrX_arg arrY_arg } {
+  upvar 1 $arrX_arg arrX
+  upvar 1 $arrY_arg arrY
+  set D_T 1
+  set P_K_Rx 1.8
+  set P_K_Tx 1.425
+  set receivingEnergyBS [ expr $D_T * $P_K_Rx / [ DATAtoCH $clusterHead $BS arrX arrY ] ]
+  if { $clusterSize == 1 } {
+    set epsilon_k 1.0
+  } else {
+    set epsilon_k [ expr 1.0 / [ expr $clusterSize - 1 ] ]
+  }
+  set transmittingEnergyOfCH [ expr [ expr $D_T * $epsilon_k * $P_K_Tx * $clusterSize ] / $worstLinkDR ]
+  set totalEnergyOfCH [ expr $receivingEnergyBS + $transmittingEnergyOfCH ]
+  return $totalEnergyOfCH
 }
 
 # Initialize nodes randomly
@@ -364,8 +401,8 @@ puts "Served users -> $servedUserCount out of $val(nn)"
 # }
 
 # Select some nodes randomly for mobility
-set noOfMobilityNodes 10
-set velocity 50
+set noOfMobilityNodes $totalClusterNodes
+set velocity 20
 # puts ""
 # puts "Mobility nodes: "
 # for { set i 0 } { $i < $noOfMobilityNodes } { incr i } {
@@ -551,11 +588,14 @@ for { set i [ expr $noOfClusters - 1 ] } { $i >= 0 } { incr i -1 } {
     for { set j 0 } { $j < $noOfNodesRemovedFromCluster($i) } { incr j } {
       set minEnergy -1
       set possibleClusterIndex -1
+      set distToCH -1
       for { set k 0 } { $k < $noOfClusters } { incr k } {
         set dataRate [ DATAtoreceiver $clusterNodesForHandOff($indexOfCluster($i),$j) $clusterCentralNode($k) clusterheadsForRB noOfClustersforRB $flag($clusterCentralNode($k)) arrX arrY ]
         if { $dataRate > $thresholdDataRate } {
-          set possibleClusterIndex $k
-          break
+          if { $distToCH == -1 || [ expr ( $arrX($clusterCentralNode($k)) - $arrX($clusterNodesForHandOff($indexOfCluster($i),$j)) ) * ( $arrX($clusterCentralNode($k)) - $arrX($clusterNodesForHandOff($indexOfCluster($i),$j)) ) + ( $arrY($clusterCentralNode($k)) - $arrY($clusterNodesForHandOff($indexOfCluster($i),$j)) ) * ( $arrY($clusterCentralNode($k)) - $arrY($clusterNodesForHandOff($indexOfCluster($i),$j)) ) ] < $distToCH } {
+            set possibleClusterIndex $k
+            set distToCH [ expr ( $arrX($clusterCentralNode($k)) - $arrX($clusterNodesForHandOff($indexOfCluster($i),$j)) ) * ( $arrX($clusterCentralNode($k)) - $arrX($clusterNodesForHandOff($indexOfCluster($i),$j)) ) + ( $arrY($clusterCentralNode($k)) - $arrY($clusterNodesForHandOff($indexOfCluster($i),$j)) ) * ( $arrY($clusterCentralNode($k)) - $arrY($clusterNodesForHandOff($indexOfCluster($i),$j)) ) ]
+          }
         }
       }
       if { $possibleClusterIndex != -1 } {
