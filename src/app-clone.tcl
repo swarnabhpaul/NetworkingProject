@@ -658,6 +658,14 @@ for { set i 1 } { $i <= $val(nn) } { incr i } {
 }
 puts "Served users -> $servedUserCount out of $val(nn)"
 
+# Find the total energy consumed
+set totalEnergyConsumed 0.0
+for { set i 0 } { $i < $noOfClusters } { incr i } {
+  set CHenergyConsumed [ energyConsumedByCH $clusterCentralNode($i) 0 $dataRateOfCluster($i) $clusterSize($i) arrX arrY ]
+  set totalEnergyConsumed [ expr $totalEnergyConsumed + $CHenergyConsumed ]
+}
+puts "\nTotal energy consumed: $totalEnergyConsumed"
+
 puts "\nServed HO users -> [ expr $totalRequiredHandoff - $noOfUserDropped ] out of $val(nn)"
 
 # Define a 'finish' procedure
