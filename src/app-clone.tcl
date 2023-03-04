@@ -402,7 +402,7 @@ puts "Served users -> $servedUserCount out of $val(nn)"
 
 # Select some nodes randomly for mobility
 set noOfMobilityNodes $totalClusterNodes
-set velocity 20
+set velocity 10
 # puts ""
 # puts "Mobility nodes: "
 # for { set i 0 } { $i < $noOfMobilityNodes } { incr i } {
