@@ -15,7 +15,7 @@ B.Tech final year project
 ## Setup
 
 1. **Set up WSL for Windows 10**  
-   [Refer Here]
+   [Refer Here](https://www.youtube.com/watch?v=5RTSlby-l9w)
 
 2. **Install the required Ubuntu version** from the Microsoft Store.
 
