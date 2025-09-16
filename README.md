@@ -103,21 +103,8 @@ The program outputs the following in sequence:
 4. Nodes requiring hand-off for each cluster:  
    ```
    <cluster_head> → <list_of_nodes_that_require_handoff>
-
-4. New clusters after mobility  
-
-5. Data rates for all mobile nodes  
-
-6. Nodes and corresponding data rates before & after sorting w.r.t data rate  
-   - Only nodes with **data rate < threshold** are considered  
-
-
    ```
 
-7. Change in cluster energy after removing each node  
+5. New clusters after mobility  
 
-8. Number of nodes requiring hand-off  
-
-9. Index of each cluster and nodes to be removed (before & after sorting)  
-
-10. Final clusters after hand-offs  
+6. Final clusters after hand-offs  
