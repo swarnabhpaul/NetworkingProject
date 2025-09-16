@@ -57,8 +57,6 @@ B.Tech final year project
 
 ```
 root/
-│── project_report.pdf
-│── project_presentation.pptx
 │── src/
 │   ├── app.tcl
 │   └── app-clone.tcl
