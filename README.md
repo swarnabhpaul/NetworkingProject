@@ -107,4 +107,15 @@ The program outputs the following in sequence:
 
 5. New clusters after mobility  
 
-6. Final clusters after hand-offs  
+6. Final clusters after hand-offs
+
+---
+
+## Control Parameters (`app.tcl`)
+
+The following variables can be modified to change behavior:
+
+- `val(nn)` → Number of mobile nodes  
+- `noOfChannels` → Number of resource blocks  
+
+---
