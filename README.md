@@ -134,8 +134,3 @@ The program outputs the following in sequence:
 
 17. Total throughput of nodes that required hand-offs  
 
----
-
-## License
-Include your license information here (if applicable).
-
