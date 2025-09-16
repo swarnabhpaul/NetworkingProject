@@ -58,8 +58,7 @@ B.Tech final year project
 ```
 root/
 │── src/
-│   ├── app.tcl
-│   └── app-clone.tcl
+│   └── app.tcl
 │── assets/
     └── tables_and_readings/
 ```
