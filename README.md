@@ -88,49 +88,81 @@ root/
 
 ## Output Structure (`app.tcl`)
 
-The program outputs the following in sequence:
-
-1. **Initial clusters**  
+1. Initial clusters are displayed:  
    ```
-   <cluster_head> → <clusters_members_list> 
-   (<longest_distance_member>: <squared_euclidean_distance>) 
-   (Data rate: <worst_link_data_rate>) 
-   (RB: <resource_block>)
+   <cluster_head> → <clusters_members_list> (<longest_distance_member>: <squared_euclidean_distance>) 
+   (Data rate: <worst_link_data_rate>) (RB: <resource_block>)
    ```
 
 2. Number of served users  
-
 3. New clusters after mobility  
-
 4. Data rates for all mobile nodes  
-
-5. Nodes and corresponding data rates before & after sorting w.r.t data rate  
-   - Only nodes with **data rate < threshold** are considered  
-
-6. Nodes requiring hand-off for each cluster:  
+5. Nodes and data rates before & after sorting (only those with data rate < threshold)  
+6. Nodes requiring hand-off per cluster:  
    ```
    <cluster_head> → <list_of_nodes_that_require_handoff>
    ```
-
-7. Change in cluster energy after removing each node  
-
+7. Change in cluster energy after removing nodes  
 8. Number of nodes requiring hand-off  
+9. Cluster indices & nodes to be removed (before & after sorting)  
+10. Hand-offs in the format:  
+    ```
+    <node_requiring_handoff> → <new_cluster_head_for_the_node>
+    ```
+    `(-1 indicates node becomes unserved)`  
+11. Final clusters after hand-offs  
+12. Users dropped  
+13. Total cluster heads  
+14. Served users after hand-off  
+15. Total consumed energy  
+16. Served users among those requiring hand-off  
+17. Total throughput of network  
+18. Throughput of nodes that required hand-offs  
 
-9. Index of each cluster and nodes to be removed (before & after sorting)  
+---
 
-10. Final clusters after hand-offs  
+## Control Parameters (`app.tcl`)
 
-11. Number of users dropped  
+The following variables can be modified to change behavior:
 
-12. Total number of cluster heads  
+- `val(nn)` → Number of mobile nodes  
+- `noOfChannels` → Number of resource blocks  
+- `thresholdDataRate` → Threshold data rate (Mbps)  
+- `thresholdEnergy` → Threshold energy (Joules)  
+- `velocity` → Node velocity (m/s)  
 
-13. Number of served users after hand-off  
+---
 
-14. Total consumed energy of the network  
+## Output Structure (`app-clone.tcl`)
 
-15. Number of served users among those requiring hand-off  
+1. Initial clusters displayed  
+2. Number of served users  
+3. New clusters after mobility  
+4. Data rates for all mobile nodes  
+5. Nodes and data rates before & after sorting (only those with data rate < threshold)  
+6. Nodes requiring hand-off per cluster  
+7. Nodes removed from each cluster  
+8. Number of nodes requiring hand-off  
+9. Cluster indices & nodes to be removed (before & after sorting)  
+10. Hand-offs in format:  
+    ```
+    <node_requiring_handoff> → <new_cluster_head_for_the_node>
+    ```
+    `(-1 indicates node becomes unserved)`  
+11. Final clusters after hand-offs  
+12. Users dropped  
+13. Total cluster heads  
+14. Served users after hand-off  
+15. Total consumed energy  
+16. Served users among those requiring hand-off  
 
-16. Total throughput of the network  
+---
 
-17. Total throughput of nodes that required hand-offs  
+## Control Parameters (`app-clone.tcl`)
 
+The following variables can be modified to change behavior:
+
+- `val(nn)` → Number of mobile nodes  
+- `noOfChannels` → Number of resource blocks  
+- `thresholdDataRate` → Threshold data rate (Mbps)  
+- `velocity` → Node velocity (m/s)  
